@@ -1,0 +1,149 @@
+SMART DICE BOARD GAME
+Learning to Win Using Reinforcement Learning
+REINFORCEMENT LEARNING COURSE PROJECT
+
+
+1. Project Description
+Develop an intelligent agent that learns how to play The Dice Board Game using Reinforcement Learning (RL). The game consists of a board containing N squares, numbered from 1 to N. The agent starts at square 1 and aims to reach square N.
+At each turn, the agent selects a dice value and moves forward. The board contains snakes and ladders: landing on a ladder moves the agent to a higher-numbered square, while landing on a snake moves it to a lower-numbered square. The game ends when the agent reaches the final square. Moves beyond the final square are not allowed.
+Unlike the traditional game, in the core project the agent chooses the dice outcome (1–6) as its action. This creates a controllable RL environment. An optional extension introduces random dice outcomes and stochastic transitions.
+2. Game Environment
+Component
+Description
+Board
+N numbered squares
+Starting position
+Square 1
+Goal position
+Square N
+Dice
+Six-sided; actions are values 1 through 6 in the core environment
+Ladders
+Move the agent forward
+Snakes
+Move the agent backward
+State
+Current board position
+Episode
+One complete game, ending at the goal or when a configured limit is reached
+
+3. Reinforcement Learning Formulation
+A. State Space
+The state represents the current position of the player:
+S = {1, 2, ..., N}
+B. Action Space
+The agent can choose one of six actions:
+A = {1, 2, 3, 4, 5, 6}
+An action attempts to move the agent forward by the selected number of squares, subject to the board boundary and the snake/ladder rules.
+C. Initial Reward Function
+Situation
+Reward
+Reach the final square
++100
+Land on a ladder
++20
+Land on a normal square
+-1
+Land on a snake
+-20
+Invalid move beyond the board
+-10
+
+Students may experiment with alternative reward functions and explain how reward design affects learning. The implementation must define consistently whether an invalid action is rejected, penalized while leaving the state unchanged, or handled using another documented rule.
+D. State Transition
+Calculate the target square as the current position plus the selected action.
+Check whether the target exceeds the board size. Apply the documented invalid-action rule.
+If the target square contains a snake or ladder, apply that transition immediately.
+Return the new state, reward, and a terminal flag indicating whether the goal was reached.
+4. Required Algorithms
+Implement and compare at least three reinforcement learning approaches.
+5. Implementation Requirements
+Implement the game environment.
+Represent states and actions.
+Implement reward and transition functions.
+Implement RL algorithms
+Implement epsilon-greedy action selection.
+Train the agent over multiple episodes.
+Evaluate the learned policy on separate games or evaluation runs.
+Visualize training performance.
+6. Experiments and Evaluation
+Run experiments using at least three board configurations:
+Experiment
+Board size
+Snakes
+Ladders
+1
+30
+3
+3
+2
+50
+5
+5
+3
+100
+8
+8
+
+For each configuration, report:
+Average number of moves per episode.
+Percentage of successful games.
+Average cumulative reward.
+Number of training episodes required for convergence (define the criterion used).
+Comparison between the RL algorithms.
+Generate the following plots:
+Total reward versus training episodes.
+Average number of moves versus training episodes.
+Success rate versus training episodes.
+Q-Learning versus SARSA performance comparison.
+7. Advanced Challenges
+Challenge 1 – Random Dice
+The agent no longer chooses the dice value. The environment supplies a random dice outcome. Investigate how the agent learns under stochastic transitions. Clearly define the agent's available decisions, if any, in this setting.
+Challenge 2 – Limited Special Actions
+Give the agent one opportunity to avoid a snake. Add the remaining ability to the state representation.
+Challenge 3 – Dynamic Board
+Change snake and ladder positions between episodes. Investigate adaptation and generalization.
+Challenge 4 – Multiple Players
+Develop an agent that competes against another agent or a rule-based opponent.
+Challenge 5 – Deep Reinforcement Learning
+Implement a Deep Q-Network (DQN) and compare it with tabular Q-Learning on larger boards.
+Challenge 6 – Reward Optimization
+Experiment with different reward functions. Investigate whether reward shaping improves learning speed or creates unintended behavior.
+8. Expected Project Demonstration
+Show the board configuration.
+Demonstrate the agent playing before training (random policy).
+Show the agent learning over multiple episodes.
+Demonstrate the agent playing after training (learned policy).
+Compare Q-Learning and SARSA performance.
+The demonstration should show that the agent improves its performance through learning rather than relying on a predefined shortest-path algorithm.
+9. Questions to Answer in the Report
+Why can this game be modeled as a Markov Decision Process?
+What is the difference between the state space and action space?
+How does the reward function affect the learned policy?
+What is the role of epsilon-greedy exploration?
+What is the difference between Q-Learning and SARSA?
+Why might Q-Learning converge to a different policy from SARSA?
+How do the number and location of snakes and ladders affect learning?
+Can the agent learn a good policy with fewer training episodes?
+What happens when the board size increases?
+How does the learned policy compare with the optimal policy obtained using BFS?
+10. Suggested Graduate-Level Extension
+Evaluate the same agent in three increasingly challenging environments to investigate when classical graph algorithms are sufficient and when reinforcement learning offers additional value.
+Environment
+Description
+Suggested investigation
+A. Deterministic board
+Fixed snakes and ladders; agent chooses the dice outcome.
+Compare the learned policy with the shortest path found by BFS.
+B. Stochastic board
+The environment generates random dice outcomes.
+Measure winning probability and expected game length.
+C. Dynamic board
+Snake and ladder positions can change between episodes.
+Study policy adaptation and generalization.
+
+Research Question
+Since BFS can find a shortest path for a deterministic board, why would we use Reinforcement Learning?
+Students should discuss the benefits and limitations of RL when the board is dynamic, transitions are stochastic, or the environment has limited information. They should also identify cases where a classical planning algorithm is simpler and more appropriate.
+Important Modeling Note
+In the core version, choosing a dice value is an action, so the environment is controllable. In the random-dice extension, the dice outcome is an environmental transition rather than an action selected by the agent. Students must revise the MDP formulation accordingly. For a fair comparison with BFS, specify whether the objective is minimum rolls, maximum expected return, or maximum probability of reaching the goal.
