@@ -44,7 +44,7 @@ All numbers come from the notebook and are reproducible (fixed seeds). The full 
 
 ## Run it
 
-**Google Colab (recommended):** click the badge above, then *Runtime → Run all*. The first cell installs `gymnasium` and `stable-baselines3`. A full run takes about 45 minutes on a free CPU runtime, most of it deep-RL training. On Colab, results are saved to Google Drive, and every finished run is reused, so after a disconnect just run all again and it continues where it stopped.
+**Google Colab (recommended):** click the badge above, then *Runtime → Run all*. The first cell installs `gymnasium`, `stable-baselines3` and `sb3-contrib`. A full run from scratch takes a few hours on a free CPU runtime, most of it deep-RL training (the dynamic-board agents of Section 13.4 alone train for 1,000,000 steps each). On Colab, results are saved to Google Drive, and every finished run is reused, so after a disconnect just run all again and it continues where it stopped.
 
 **Locally:**
 

@@ -94,8 +94,13 @@ are approved and are done alongside.
   original board50 and cross-size boards 30 / 100.
 - **Plots:** test/train learning curves vs env steps; histogram of per-board gaps; bar chart of agents; two
   unseen boards with DQN vs BFS routes.
-- **Runtime:** tabular a few minutes; DQN+PPO budget chosen from a local pilot (target ≤ ~35 min on Colab CPU);
-  flags `RUN_C3_DRL`.
+- **v1 (done, run on Colab):** DQN and PPO, 300k steps, local view; both stayed behind the greedy rule. Cached as
+  `challenge3/{dqn,ppo}_dynamic50_seed{s}.*` and still reported.
+- **v2:** adds per-die features (landing progress, distance to goal, invalid flag; obs mode `local_die`),
+  `MaskablePPO` (sb3-contrib) instead of PPO, 1M steps (`*_dynamic50_v2_seed{s}.*`). Extra test sets: hard boards
+  (greedy rule not optimal) and 200 denser boards (8+8, `boards_dense.json`). Tables:
+  `challenge3_dynamic_board.csv`, `challenge3_hard_and_dense.csv`; auto summary `challenge3/summary.md`.
+- **Runtime:** tabular a few minutes; v2 deep runs roughly 1.5-2 h on Colab CPU (estimate); flag `RUN_C3_DRL`.
 
 ### 13.5 Challenge 2: one snake-skip per game
 - State gains a skip bit; action = (die choice) × (spend the skip if this move lands on a snake head).
