@@ -1,0 +1,2 @@
+boards,seeds per board,solved after training %,episodes to optimal,steps to optimal,steps to near-optimal
+20,3,85.0,176 ± 432 (9 seed(s) not reached),2580 ± 4360 (9 seed(s) not reached),479 ± 357 (3 seed(s) not reached)

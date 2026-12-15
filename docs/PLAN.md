@@ -3,7 +3,7 @@
 Working notes for adding Challenges 3, 2 and 4 and the play/export demo. Later sessions should read this
 file instead of re-reading the notebook. Section numbers refer to `SmartDice_RL.ipynb`.
 
-**Status:** 13.4 (v2 run pending) and 14.3 done; 13.5 and 13.6 not started. Fixes to existing sections (see the end)
+**Status:** 13.4 (v2 run pending), 14.3 and 14.4 done; 13.5 and 13.6 not started. Fixes to existing sections (see the end)
 are approved and are done alongside.
 
 ---
@@ -126,8 +126,16 @@ are approved and are done alongside.
 - Metrics: exact win probability ± std, gap to best response (pp), 5,000-game check, episodes to within
   1 pp, optimal-choice %. Plots: win probability vs episodes; heatmap of where race-optimal ≠ single-player.
 
+### 14.4 Live Gradio app (done)
+- Cell at the end of Section 14: board + agent + mode (watch / random dice / race), drawn with `draw_board`,
+  with a move log. Loads saved seed-0 Q-tables and networks on every new game; lists only saved runs;
+  `share=False`. Boards: 30/50/100/200 and the first five Challenge 3 test boards.
+- The Section 13.4 numbers in Section 15 and the README block between the `c3-findings` markers are written by
+  the code cell after Q10 from the saved CSVs (`[pending v2 run]` where v2 rows are missing). The committed
+  Challenge 3 CSVs in `results/` are from the v1 Colab run.
+
 ### 14.3 Exporting the agents + web app (done)
-- Gradio was replaced by a static web app, `app/index.html` (no build step), served by GitHub Pages from the
+- In addition to the Gradio cell there is a static web app, `app/index.html` (no build step), served by GitHub Pages from the
   repository root (`/app/`).
 - Section 14.3 writes `RESULTS_DIR/app/policies/` (copied to `app/policies/` on local runs): `index.json`,
   `core_board{30,50,100,200}.json`, `twodice_board{30,50,100}.json`, `dynamic_board50.json` (seed-0 network

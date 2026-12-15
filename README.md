@@ -27,9 +27,9 @@ Everything is in one notebook, [`SmartDice_RL.ipynb`](SmartDice_RL.ipynb). Each 
 5. **Q-Learning and SARSA** from scratch, graded against both BFS and value iteration
 6. **DQN, PPO and A2C** with stable-baselines3, evaluated with the same metrics
 7. **A comparison of all five agents** against environment steps
-8. **Advanced challenges:** reward design (including a reward-hacking loop), random dice, and a 200-square board
+8. **Advanced challenges:** reward design (including a reward-hacking loop), random dice, a 200-square board, and dynamic boards (generalisation to unseen layouts)
 9. **An interactive board explorer:** play any agent's game move by move and inspect every square's policy
-10. **A web app** ([`app/`](app/index.html)) to watch the agents, or race them
+10. **A web app** ([`app/`](app/index.html)) to watch the agents, or race them, and a **Gradio app** inside the notebook (Section 14.4) that loads the saved agents live
 11. **Report:** answers to the ten project questions and the research question
 
 ## Key findings
@@ -43,7 +43,32 @@ All numbers come from the notebook and are reproducible (fixed seeds). The full 
 - **Success rate cannot measure learning here:** even a random agent finishes 100% of games within the move limit. Agents are compared on moves vs. the optimum, return, and the share of squares where they choose an optimal dice value.
 - **With random dice (two dice rolled, choose one), BFS no longer applies.** RL learns a near-optimal policy from play alone. This answers the project's research question.
 
+### Unseen boards (Challenge 3, Section 13.4)
+
+One agent is trained on 500 random 50-square boards and tested on boards it has never seen. *v1* is the first run (a local view of the board ahead, 300k steps); *v2* adds per-die features, action masking and 1M steps. "Gap" is the number of extra moves compared with BFS. The block below is written by Section 15 of the notebook from the saved CSV tables.
+
+<!-- c3-findings:start -->
+- On 200 unseen boards the one-step-greedy rule solves 88.5% in the BFS number of moves (mean gap 0.12 moves). No trained network run so far beats it on both measures (mean over seeds).
+- DQN v1 (300k steps): solves 42.3%, mean gap 0.86 moves.
+- PPO v1 (300k steps): solves 54.0%, mean gap 1.59 moves.
+- DQN v2 (1M steps), MaskablePPO v2 (1M steps): [pending v2 run].
+- On the 23 hard boards (where the rule is not optimal) the rule's mean gap is 1.04 moves; no network run so far is lower.
+- A Q-table that sees only the square cannot tell boards apart: it solves 1.0% (mean gap 88.25 moves).
+- Retraining a Q-table from scratch on each new board (20 boards × 3 seeds) ends optimal in 85.0% of runs; environment steps to optimal: 2580 ± 4360 (9 seed(s) not reached).
+
+| agent | finishes % | solved % | mean gap | hard-board gap | board30 gap | board100 gap | dense solved % |
+|---|---|---|---|---|---|---|---|
+| One-step-greedy rule | 100.0 ± 0.0 | 88.5 ± 0.0 | 0.12 ± 0.00 | 1.04 ± 0.00 | 0.0 ± 0.0 | 0.0 ± 0.0 | [pending v2 run] |
+| Layout-blind Q-Learning | 56.3 ± 3.7 | 1.0 ± 0.4 | 88.25 ± 6.84 | 82.48 ± 10.02 | n/a | n/a | [pending v2 run] |
+| DQN v1 (300k steps) | 100.0 ± 0.0 | 42.3 ± 5.4 | 0.86 ± 0.13 | 1.65 ± 0.20 | 0.0 ± 0.0 | 3.3 ± 1.2 | [pending v2 run] |
+| PPO v1 (300k steps) | 99.5 ± 0.4 | 54.0 ± 5.0 | 1.59 ± 0.64 | 1.39 ± 0.22 | 0.0 ± 0.0 | 0.0 ± 0.0 | [pending v2 run] |
+| DQN v2 (1M steps) | [pending v2 run] | [pending v2 run] | [pending v2 run] | [pending v2 run] | [pending v2 run] | [pending v2 run] | [pending v2 run] |
+| MaskablePPO v2 (1M steps) | [pending v2 run] | [pending v2 run] | [pending v2 run] | [pending v2 run] | [pending v2 run] | [pending v2 run] | [pending v2 run] |
+<!-- c3-findings:end -->
+
 ## Try the agents
+
+**In Colab:** after *Run all*, Section 14.4 shows a Gradio app in the notebook. Pick a board, an agent and a mode (watch, random dice, or race against the agent). It loads the saved Q-tables and networks and trains nothing.
 
 **Web app:** <https://nouran24625.github.io/smart-dice-rl/app/> (works once GitHub Pages is switched on, see below). Nothing to install: it runs the trained agents in the browser.
 
