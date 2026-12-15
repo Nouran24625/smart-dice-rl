@@ -51,19 +51,20 @@ One agent is trained on 500 random 50-square boards and tested on boards it has 
 - On 200 unseen boards the one-step-greedy rule solves 88.5% in the BFS number of moves (mean gap 0.12 moves). No trained network run so far beats it on both measures (mean over seeds).
 - DQN v1 (300k steps): solves 42.3%, mean gap 0.86 moves.
 - PPO v1 (300k steps): solves 54.0%, mean gap 1.59 moves.
-- DQN v2 (1M steps), MaskablePPO v2 (1M steps): [pending v2 run].
+- DQN v2 (1M steps): solves 32.5%, mean gap 1.88 moves.
+- MaskablePPO v2 (1M steps): solves 70.8%, mean gap 0.65 moves.
 - On the 23 hard boards (where the rule is not optimal) the rule's mean gap is 1.04 moves; no network run so far is lower.
 - A Q-table that sees only the square cannot tell boards apart: it solves 1.0% (mean gap 88.25 moves).
 - Retraining a Q-table from scratch on each new board (20 boards × 3 seeds) ends optimal in 85.0% of runs; environment steps to optimal: 2580 ± 4360 (9 seed(s) not reached).
 
 | agent | finishes % | solved % | mean gap | hard-board gap | board30 gap | board100 gap | dense solved % |
 |---|---|---|---|---|---|---|---|
-| One-step-greedy rule | 100.0 ± 0.0 | 88.5 ± 0.0 | 0.12 ± 0.00 | 1.04 ± 0.00 | 0.0 ± 0.0 | 0.0 ± 0.0 | [pending v2 run] |
-| Layout-blind Q-Learning | 56.3 ± 3.7 | 1.0 ± 0.4 | 88.25 ± 6.84 | 82.48 ± 10.02 | n/a | n/a | [pending v2 run] |
-| DQN v1 (300k steps) | 100.0 ± 0.0 | 42.3 ± 5.4 | 0.86 ± 0.13 | 1.65 ± 0.20 | 0.0 ± 0.0 | 3.3 ± 1.2 | [pending v2 run] |
-| PPO v1 (300k steps) | 99.5 ± 0.4 | 54.0 ± 5.0 | 1.59 ± 0.64 | 1.39 ± 0.22 | 0.0 ± 0.0 | 0.0 ± 0.0 | [pending v2 run] |
-| DQN v2 (1M steps) | [pending v2 run] | [pending v2 run] | [pending v2 run] | [pending v2 run] | [pending v2 run] | [pending v2 run] | [pending v2 run] |
-| MaskablePPO v2 (1M steps) | [pending v2 run] | [pending v2 run] | [pending v2 run] | [pending v2 run] | [pending v2 run] | [pending v2 run] | [pending v2 run] |
+| One-step-greedy rule | 100.0 ± 0.0 | 88.5 ± 0.0 | 0.12 ± 0.00 | 1.04 ± 0.00 | 0.0 ± 0.0 | 0.0 ± 0.0 | 86.0 ± 0.0 |
+| Layout-blind Q-Learning | 56.3 ± 3.7 | 1.0 ± 0.4 | 88.25 ± 6.84 | 82.48 ± 10.02 | n/a | n/a | 1.2 ± 0.8 |
+| DQN v1 (300k steps) | 100.0 ± 0.0 | 42.3 ± 5.4 | 0.86 ± 0.13 | 1.65 ± 0.20 | 0.0 ± 0.0 | 3.3 ± 1.2 | 34.0 ± 3.9 |
+| PPO v1 (300k steps) | 99.5 ± 0.4 | 54.0 ± 5.0 | 1.59 ± 0.64 | 1.39 ± 0.22 | 0.0 ± 0.0 | 0.0 ± 0.0 | 57.7 ± 0.9 |
+| DQN v2 (1M steps) | 99.7 ± 0.5 | 32.5 ± 5.5 | 1.88 ± 1.09 | 1.99 ± 0.08 | 0.3 ± 0.5 | 135.7 ± 182.7 | 24.7 ± 4.0 |
+| MaskablePPO v2 (1M steps) | 99.8 ± 0.2 | 70.8 ± 3.3 | 0.65 ± 0.45 | 1.07 ± 0.11 | 0.7 ± 0.5 | 0.3 ± 0.5 | 61.2 ± 0.6 |
 <!-- c3-findings:end -->
 
 ## Try the agents
