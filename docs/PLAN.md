@@ -3,7 +3,7 @@
 Working notes for adding Challenges 3, 2 and 4 and the play/export demo. Later sessions should read this
 file instead of re-reading the notebook. Section numbers refer to `SmartDice_RL.ipynb`.
 
-**Status:** 13.4 in progress. Order: 13.4 → 13.5 → 13.6 → 14.3. Fixes to existing sections (see the end)
+**Status:** 13.4 (v2 run pending) and 14.3 done; 13.5 and 13.6 not started. Fixes to existing sections (see the end)
 are approved and are done alongside.
 
 ---
@@ -126,12 +126,17 @@ are approved and are done alongside.
 - Metrics: exact win probability ± std, gap to best response (pp), 5,000-game check, episodes to within
   1 pp, optimal-choice %. Plots: win probability vs episodes; heatmap of where race-optimal ≠ single-player.
 
-### 14.3 Export + Gradio
-- Export first to `RESULTS_DIR/app/policies/` (on Drive and in the zip; also copied to `./app/policies/`
-  locally): `index.json`, `core_{board}.json` (reuses `explorer_board`), `twodice_`, `skip_`,
-  `race_{board}_{opp}.json` (digit strings per state), `dynamic_board50.json` (MLP weights + feature spec).
-- Gradio behind `RUN_GRADIO`, `share=False`, and it must render **inline in Colab**. Tabs Core / Random dice /
-  Snake-skip / Race / Unseen board; play yourself or watch an agent, with the agent's and the optimal choice.
+### 14.3 Exporting the agents + web app (done)
+- Gradio was replaced by a static web app, `app/index.html` (no build step), served by GitHub Pages from the
+  repository root (`/app/`).
+- Section 14.3 writes `RESULTS_DIR/app/policies/` (copied to `app/policies/` on local runs): `index.json`,
+  `core_board{30,50,100,200}.json`, `twodice_board{30,50,100}.json`, `dynamic_board50.json` (seed-0 network
+  weights + feature spec, v2 if trained, else v1; test and dense boards). It validates them by replaying games
+  from the JSON.
+- The committed `app/policies/` was generated from the saved runs in `results/` plus the Challenge 3 **v1** runs.
+  After v2 is trained on Colab, copy the new JSON files into `app/policies/`.
+- Not exported, because 13.5 and 13.6 are not written yet: `skip_*.json`, `race_*.json`. The app's Race mode is
+  TA vs agent under the core or two-dice rules, not the Challenge 4 agent.
 
 ## 4. Problems found in existing sections (approved fixes)
 1. Report Q9 has hand-typed DQN board-200 numbers (94.9%, ≈54,500 steps) that disagree with

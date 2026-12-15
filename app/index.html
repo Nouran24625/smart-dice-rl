@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Dice: try the agents</title>
+<style>
+:root{--ink:#14181f;--mute:#57606a;--line:#d0d7de;--soft:#f3f5f8;--blue:#0969da;--green:#1a7f37;--red:#cf222e;--amber:#9a6700;--ta:#e8590c}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:var(--ink);font:17px/1.4 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--line)}
+h1{font-size:22px;margin:0 8px 0 0}
+label{font-size:15px;color:var(--mute);display:inline-flex;align-items:center;gap:7px}
+select,input[type=number],button{font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 11px}
+input[type=number]{width:86px}
+button{cursor:pointer;background:var(--soft)}
+button:hover:not(:disabled){background:#e8ecf1}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+button.primary:hover:not(:disabled){background:#333a45}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:#fff}
+.seg button.on{background:var(--ink);color:#fff}
+.bar-row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:8px 18px;border-bottom:1px solid var(--line);background:var(--soft)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 450px;gap:18px;padding:14px 18px;align-items:start}
+@media (max-width:1000px){main{grid-template-columns:1fr}}
+.boardwrap{position:relative;min-width:0}
+svg#board{display:block;width:100%;height:auto;max-height:calc(100vh - 215px);min-height:320px}
+.banner{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--ink);color:#fff;border-radius:14px;padding:18px 34px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.35);min-width:min(340px,90%)}
+.banner b{display:block;font-size:34px;margin-bottom:4px}
+.banner button{margin-top:10px}
+.card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px}
+.card h2{font-size:17px;margin:0 0 8px}
+.sub{font-size:14px;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.stat{background:var(--soft);border-radius:8px;padding:6px 8px}
+.stat .k{font-size:12.5px;color:var(--mute)}
+.stat .v{font-size:21px;font-weight:700;white-space:nowrap}
+table.dice{width:100%;border-collapse:collapse}
+table.dice th{font-size:12.5px;color:var(--mute);font-weight:500;text-align:left;padding:2px 6px}
+table.dice td{padding:4px 6px;border-top:1px solid var(--soft);white-space:nowrap}
+table.dice tr.opt td{background:#dafbe1}
+table.dice tr.pick td{box-shadow:inset 0 2px 0 var(--blue),inset 0 -2px 0 var(--blue)}
+.die{display:inline-grid;place-items:center;width:30px;height:30px;border:2px solid var(--ink);border-radius:7px;font-weight:700;background:#fff}
+.meter{width:100%;min-width:60px;height:12px;background:var(--soft);border-radius:6px;overflow:hidden}
+.meter i{display:block;height:100%;border-radius:6px}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:5px;padding:1px 6px;margin-right:4px}
+.tag.pick{background:var(--blue);color:#fff}
+.tag.bfs{background:var(--green);color:#fff}
+.tag.q{background:#fff;color:var(--green);border:1px solid var(--green)}
+.verdict{margin-top:8px;border-radius:8px;padding:8px 10px;font-weight:600}
+.verdict.ok{background:#dafbe1;color:#116329}
+.verdict.no{background:#ffebe9;color:#a40e26;border:2px solid var(--red)}
+.verdict.na{background:var(--soft);color:var(--mute);font-weight:500}
+.turnbox{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.turnbox .die{width:46px;height:46px;font-size:22px}
+button.diebtn{width:52px;height:52px;font-size:23px;font-weight:700;border:2px solid var(--ta);background:#fff}
+button.diebtn:disabled{border-color:var(--line)}
+.log{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px;font-size:14px}
+.log table{width:100%;border-collapse:collapse}
+.log th{position:sticky;top:0;background:var(--soft);font-weight:600;font-size:12.5px;color:var(--mute)}
+.log th,.log td{padding:3px 7px;text-align:right;border-bottom:1px solid var(--soft)}
+.ev-ladder{color:var(--green);font-weight:700}
+.ev-snake{color:var(--red);font-weight:700}
+.ev-invalid{color:var(--amber);font-weight:700}
+.ev-goal{color:var(--blue);font-weight:700}
+.legend{font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:16px;margin-top:6px}
+.sw{display:inline-block;width:13px;height:13px;border-radius:50%;vertical-align:-2px;margin-right:5px}
+.hidden{display:none !important}
+#error{margin:20px;padding:14px;border:2px solid var(--red);border-radius:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Smart Dice</h1>
+  <div class="seg" id="modes">
+    <button data-mode="watch" class="on">Watch</button>
+    <button data-mode="random">Random dice</button>
+    <button data-mode="race">Race</button>
+  </div>
+  <label>Board
+    <select id="boardSel"></select>
+  </label>
+  <span id="c3Pick" class="hidden">
+    <label>No. <input type="number" id="c3Index" min="1" value="1"></label>
+  </span>
+  <span id="genPick" class="hidden">
+    <label>Squares <select id="genN"></select></label>
+    <label>Snakes <input type="number" id="genSnakes" min="0"></label>
+    <label>Ladders <input type="number" id="genLadders" min="0"></label>
+    <label>Seed <input type="number" id="genSeed" min="0"></label>
+    <button id="genBtn" class="primary">New board</button>
+  </span>
+  <label>Agent <select id="agentSel"></select></label>
+  <div class="seg" id="phase">
+    <button data-phase="before">Before training</button>
+    <button data-phase="after" class="on">After training</button>
+  </div>
+</header>
+
+<div class="bar-row">
+  <span id="playCtl">
+    <button id="stepBtn">Step</button>
+    <button id="playBtn" class="primary">Play</button>
+    <button id="finishBtn">Skip to end</button>
+    <button id="resetBtn">New game</button>
+  </span>
+  <span id="raceCtl" class="hidden">
+    <label>Rules <select id="raceRules"><option value="smart">Choose any die (1-6)</option><option value="two">Two dice: roll, then pick one</option></select></label>
+    <label>First move <select id="raceFirst"><option value="ta">TA</option><option value="agent">Agent</option></select></label>
+    <button id="raceReset">New race</button>
+  </span>
+  <label>Speed <input type="range" id="speed" min="1" max="10" value="4"></label>
+  <span class="sub" id="boardInfo"></span>
+</div>
+
+<div id="error" class="hidden"></div>
+
+<main>
+  <section>
+    <div class="boardwrap">
+      <svg id="board" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="banner hidden" id="banner"></div>
+    </div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <aside>
+    <div class="card" id="turnCard">
+      <h2 id="turnTitle">This turn</h2>
+      <div class="turnbox" id="turnBox"></div>
+    </div>
+    <div class="card">
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="card">
+      <h2 id="decTitle">Agent's decision</h2>
+      <div class="sub" id="decSub"></div>
+      <div id="decTable"></div>
+      <div id="verdict" class="verdict na"></div>
+    </div>
+    <div class="card">
+      <h2>Move log</h2>
+      <div class="log" id="log"></div>
+    </div>
+  </aside>
+</main>
+
+<script id="engine">
+// Rules, exact solvers and networks. No page access here, so the same code can be tested outside a browser.
+"use strict";
+const PAIRS = [];
+for (let lo = 1; lo <= 6; lo++) for (let hi = lo; hi <= 6; hi++) PAIRS.push([lo, hi]);
+const PAIR_PROB = PAIRS.map(([lo, hi]) => (lo === hi ? 1 : 2) / 36);
+const pairIndex = (a, b) => PAIRS.findIndex(p => p[0] === Math.min(a, b) && p[1] === Math.max(a, b));
+
+let RULES = {rewards: {goal: 100, ladder: 20, normal: -1, snake: -20, invalid: -10}, gamma: 0.99, maxStepsFactor: 4};
+function setRules(manifest) {
+  RULES = {rewards: manifest.rewards, gamma: manifest.gamma, maxStepsFactor: manifest.max_steps_factor};
+}
+
+function makeBoard(n, ladders, snakes, name) {
+  const toInt = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [+k, +v]));
+  const L = toInt(ladders), S = toInt(snakes);
+  return {n, ladders: L, snakes: S, jumps: {...L, ...S}, name};
+}
+
+function transition(b, pos, die) {
+  const R = RULES.rewards, target = pos + die;
+  if (target > b.n) return {next: pos, target: pos, reward: R.invalid, done: false, event: "invalid"};
+  let next = target, reward = R.normal, event = "normal";
+  if (b.ladders[target] !== undefined) { next = b.ladders[target]; reward = R.ladder; event = "ladder"; }
+  else if (b.snakes[target] !== undefined) { next = b.snakes[target]; reward = R.snake; event = "snake"; }
+  if (next === b.n) return {next, target, reward: R.goal, done: true, event: "goal"};
+  return {next, target, reward, done: false, event};
+}
+
+function bfsDist(b) {
+  const pred = Array.from({length: b.n + 1}, () => []);
+  for (let s = 1; s < b.n; s++)
+    for (let d = 1; d <= 6; d++) {
+      const t = transition(b, s, d).next;
+      if (t !== s) pred[t].push(s);
+    }
+  const dist = new Array(b.n + 1).fill(Infinity);
+  dist[b.n] = 0;
+  const queue = [b.n];
+  for (let i = 0; i < queue.length; i++)
+    for (const s of pred[queue[i]])
+      if (dist[s] === Infinity) { dist[s] = dist[queue[i]] + 1; queue.push(s); }
+  return dist;
+}
+
+const bfsDice = (b, dist, s) => [1, 2, 3, 4, 5, 6].filter(d => {
+  const t = transition(b, s, d).next;
+  return t !== s && dist[t] === dist[s] - 1;
+});
+
+function valueIteration(b) {
+  const moves = [];
+  for (let s = 1; s < b.n; s++) moves[s] = [1, 2, 3, 4, 5, 6].map(d => transition(b, s, d));
+  const Q = Array.from({length: b.n + 1}, () => [0, 0, 0, 0, 0, 0]);
+  const V = new Array(b.n + 1).fill(0);
+  for (let it = 0; it < 100000; it++) {
+    for (let s = 1; s < b.n; s++) V[s] = Math.max(...Q[s]);
+    V[b.n] = 0;
+    let delta = 0;
+    for (let s = 1; s < b.n; s++)
+      for (let a = 0; a < 6; a++) {
+        const m = moves[s][a], q = m.reward + (m.done ? 0 : RULES.gamma * V[m.next]);
+        delta = Math.max(delta, Math.abs(q - Q[s][a]));
+        Q[s][a] = q;
+      }
+    if (delta < 1e-10) break;
+  }
+  return Q;                                    // Q[square][die - 1]
+}
+
+function valueIterationTwoDice(b) {
+  const moves = [];
+  for (let s = 1; s < b.n; s++) moves[s] = [1, 2, 3, 4, 5, 6].map(d => transition(b, s, d));
+  const EV = new Array(b.n + 1).fill(0);       // value of a square before the roll
+  const best = new Array(b.n + 1).fill(0).map(() => new Array(6).fill(0));
+  for (let it = 0; it < 100000; it++) {
+    let delta = 0;
+    for (let s = b.n - 1; s >= 1; s--) {
+      const q = moves[s].map(m => m.reward + (m.done ? 0 : RULES.gamma * EV[m.next]));
+      let v = 0;
+      PAIRS.forEach(([lo, hi], p) => { v += PAIR_PROB[p] * Math.max(q[lo - 1], q[hi - 1]); });
+      delta = Math.max(delta, Math.abs(v - EV[s]));
+      EV[s] = v;
+      best[s] = q;
+    }
+    if (delta < 1e-11) break;
+  }
+  return best;                                 // best[square][die - 1]
+}
+
+const argmaxDice = row => [1, 2, 3, 4, 5, 6].filter(d => row[d - 1] >= Math.max(...row) - 1e-6);
+
+function localFeatures(b, s, perDie, cfg) {
+  const W = cfg.window, F = new Float32Array(1 + 2 * W + (perDie ? 18 : 0));
+  F[0] = Math.min(b.n - s, cfg.dist_scale) / cfg.dist_scale;
+  for (let k = 1; k <= Math.min(W, b.n - s); k++) {
+    F[k] = 1;
+    const t = s + k, jump = b.jumps[t] === undefined ? t : b.jumps[t];
+    F[W + k] = (jump - t) / cfg.jump_scale;
+  }
+  if (perDie)
+    for (let d = 1; d <= 6; d++) {
+      const landing = transition(b, s, d).next, o = 1 + 2 * W + d - 1;
+      F[o] = (landing - s) / cfg.jump_scale;
+      F[o + 6] = Math.min(b.n - landing, cfg.dist_scale) / cfg.dist_scale;
+      F[o + 12] = s + d > b.n ? 1 : 0;
+    }
+  return F;
+}
+
+function forward(layers, activation, input) {
+  let x = input;
+  layers.forEach((layer, i) => {
+    const out = new Float32Array(layer.b.length);
+    for (let r = 0; r < out.length; r++) {
+      const w = layer.w[r];
+      let sum = layer.b[r];
+      for (let c = 0; c < x.length; c++) sum += w[c] * x[c];
+      if (i < layers.length - 1) sum = activation === "relu" ? Math.max(0, sum) : Math.tanh(sum);
+      out[r] = sum;
+    }
+    x = out;
+  });
+  return x;
+}
+
+// Outputs of an exported network on square s: Q-values, or probabilities over the dice.
+function networkDecision(net, b, s, layers, cfg) {
+  const out = Array.from(forward(layers, net.activation, localFeatures(b, s, net.obs === "local_die", cfg)));
+  const allowed = out.map((_, a) => !net.mask_invalid || s + a + 1 <= b.n);
+  let best = -1;
+  out.forEach((v, a) => { if (allowed[a] && (best < 0 || v > out[best])) best = a; });
+  if (net.output === "q") return {die: best + 1, values: out, type: "q"};
+  const top = out[best];
+  const e = out.map((v, a) => (allowed[a] ? Math.exp(v - top) : 0));
+  const total = e.reduce((x, y) => x + y, 0);
+  return {die: best + 1, values: e.map(v => v / total), type: "prob"};
+}
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Same rules as make_board in the notebook (jump lengths, distinct endpoints, none on 1 or N, goal reachable).
+function makeRandomBoard(n, nSnakes, nLadders, seed) {
+  const rng = mulberry32(seed), int = (lo, hi) => lo + Math.floor(rng() * (hi - lo));
+  const minLen = Math.max(3, Math.floor(n / 10)), maxLen = Math.max(minLen + 3, Math.floor(n / 3));
+  for (let attempt = 0; attempt < 3000; attempt++) {
+    const used = new Set(), ladders = {}, snakes = {};
+    let complete = true;
+    for (const [isLadder, count] of [[true, nLadders], [false, nSnakes]]) {
+      let placed = 0;
+      for (let k = 0; k < 1000 && placed < count; k++) {
+        const len = int(minLen, maxLen + 1);
+        const a = isLadder ? int(2, n - len) : int(2 + len, n);
+        const z = isLadder ? a + len : a - len;
+        if (used.has(a) || used.has(z)) continue;
+        used.add(a); used.add(z);
+        (isLadder ? ladders : snakes)[a] = z;
+        placed++;
+      }
+      complete = complete && placed === count;
+    }
+    const board = makeBoard(n, ladders, snakes, `random ${n} (seed ${seed})`);
+    if (complete && bfsDist(board)[1] < Infinity) return board;
+  }
+  return null;
+}
+</script>
+
+<script id="ui">
+"use strict";
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const CS = 60;
+const TA_COLOR = "#e8590c";
+
+const S = {
+  manifest: null, dynamic: null, core: {}, two: {},
+  mode: "watch", phase: "after", boardKey: "board30", board: null, data: null, exact: null,
+  agentKey: "qlearning", agents: [], game: null, race: null, token: 0, playing: false,
+  seed: 1, gameNo: 0,
+};
+
+// ------------------------------------------------------------ loading
+async function getJSON(name) {
+  const r = await fetch("policies/" + name);
+  if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`);
+  return r.json();
+}
+
+async function init() {
+  try {
+    S.manifest = await getJSON("index.json");
+    setRules(S.manifest);
+    S.dynamic = await getJSON(S.manifest.dynamic);
+    await Promise.all(S.manifest.core.map(async c => {
+      S.core[c.name] = await getJSON(c.file);
+      if (c.two_dice) S.two[c.name] = await getJSON(c.two_dice);
+    }));
+  } catch (e) {
+    $("error").classList.remove("hidden");
+    $("error").innerHTML = `<b>Could not load the policy files.</b> ${e.message}<br>Open this page through a web server ` +
+      `(for example <code>python -m http.server</code> in the <code>app</code> folder), not as a file.`;
+    document.querySelector("main").classList.add("hidden");
+    return;
+  }
+  const sel = $("boardSel");
+  const group = (label, options) => {
+    const g = document.createElement("optgroup");
+    g.label = label;
+    options.forEach(([value, text]) => g.appendChild(new Option(text, value)));
+    sel.appendChild(g);
+  };
+  group("Core boards (trained on these)", S.manifest.core.map(c => [c.name, `${c.n} squares`]));
+  group("Challenge 3: never seen in training", [["c3test", "Test boards (50 squares)"], ["c3dense", "Denser test boards (50, 8+8)"]]);
+  group("Make your own", [["new", "New random board"]]);
+  S.manifest.random_presets.forEach(p => $("genN").appendChild(new Option(p.n, p.n)));
+  $("genN").value = 50;
+  presetGen();
+  $("genSeed").value = 1;
+  bindControls();
+  loadBoard();
+}
+
+// ------------------------------------------------------------ boards
+function presetGen() {
+  const p = S.manifest.random_presets.find(x => x.n === +$("genN").value);
+  $("genSnakes").value = p.snakes;
+  $("genLadders").value = p.ladders;
+}
+
+function loadBoard() {
+  const key = $("boardSel").value;
+  S.boardKey = key;
+  $("c3Pick").classList.toggle("hidden", !key.startsWith("c3"));
+  $("genPick").classList.toggle("hidden", key !== "new");
+  S.data = null;
+  let board;
+  if (S.core[key]) {
+    S.data = S.core[key];
+    board = makeBoard(S.data.n, S.data.ladders, S.data.snakes, key);
+  } else if (key.startsWith("c3")) {
+    const list = key === "c3test" ? S.dynamic.test_boards : S.dynamic.dense_boards;
+    $("c3Index").max = list.length;
+    const i = Math.min(list.length, Math.max(1, Math.round(+$("c3Index").value) || 1));
+    $("c3Index").value = i;
+    const d = list[i - 1];
+    board = makeBoard(S.dynamic.n, d.ladders, d.snakes, d.name);
+  } else {
+    const n = +$("genN").value, cap = Math.floor(n / 6);
+    const clamp = id => { const v = Math.min(cap, Math.max(0, Math.round(+$(id).value) || 0)); $(id).value = v; return v; };
+    const seed = Math.max(0, Math.round(+$("genSeed").value) || 0);
+    $("genSeed").value = seed;
+    board = makeRandomBoard(n, clamp("genSnakes"), clamp("genLadders"), seed);
+    if (!board) { alert("No valid board with these settings. Try fewer snakes or ladders."); return; }
+  }
+  S.board = board;
+  const Q = valueIteration(board), dist = bfsDist(board);
+  S.exact = {Q, dist, Q2: valueIterationTwoDice(board)};
+  $("boardInfo").textContent = `${board.name} · ${board.n} squares · ${Object.keys(board.snakes).length} snakes, ` +
+    `${Object.keys(board.ladders).length} ladders · fewest possible moves (BFS): ${dist[1]}`;
+  fillAgents();
+  drawBoard();
+  restart();
+}
+
+// ------------------------------------------------------------ agents
+const twoDiceRules = () => S.mode === "random" || (S.mode === "race" && $("raceRules").value === "two");
+const only = (dice, f) => [1, 2, 3, 4, 5, 6].map(d => (dice.includes(d) ? f(d) : null));
+const uniform = (dice, rng) => ({
+  die: dice[Math.floor(rng() * dice.length)], type: "prob", values: only(dice, () => 1 / dice.length),
+});
+const landingDecision = dice => (s) => {
+  const land = d => transition(S.board, s, d).next;
+  let die = dice[0];
+  dice.forEach(d => { if (land(d) > land(die)) die = d; });
+  return {die, type: "land", values: only(dice, land)};
+};
+const ALL = [1, 2, 3, 4, 5, 6];
+
+function singleDieAgents() {
+  const {Q, dist} = S.exact, list = [];
+  const add = (key, label, color, decide, extra = {}) => list.push({key, label, color, decide, learner: false, ...extra});
+  const computed = {
+    random: () => add("random", "Random", "#8c959f", (s, pair, rng) => uniform(ALL, rng)),
+    always6: () => add("always6", "Always 6", "#8a6d3b", () => ({die: 6, type: null, values: null})),
+    bfs: () => add("bfs", "BFS (fewest moves)", "#57606a", s => {
+      const moves = d => { const t = transition(S.board, s, d).next; return dist[t] === Infinity ? null : 1 + dist[t]; };
+      return {die: bfsDice(S.board, dist, s)[0] || 1, type: "moves", values: ALL.map(moves)};
+    }),
+    qstar: () => add("qstar", "Value iteration (Q*)", "#0a3069",
+      s => ({die: argmaxDice(Q[s])[0], type: "q", values: Q[s]})),
+  };
+  if (S.data) {
+    for (const [key, a] of Object.entries(S.data.agents)) {
+      if (a.kind === "random") {
+        add(key, "Random", a.color, (s, pair, rng, turn) => {
+          const d = uniform(ALL, rng);
+          // The first game replays the seeded random game of the notebook (its "before training" figure).
+          if (S.gameNo === 1 && S.mode === "watch" && turn < a.demo_dice.length) d.die = a.demo_dice[turn];
+          return d;
+        });
+        continue;
+      }
+      add(key, a.label, a.color, (s, pair, rng) => {
+        let entry = a;
+        if (a.learner && S.phase === "before") entry = a.before;
+        if (entry.kind === "random") return uniform(ALL, rng);
+        return {die: +entry.policy[s - 1], type: entry.values_type || null,
+                values: entry.values ? entry.values[s - 1] : null};
+      }, {learner: a.learner});
+    }
+  } else {
+    Object.values(computed).forEach(f => f());
+  }
+  add("greedy", "One-step-greedy rule", "#2e7d32", landingDecision(ALL));
+  for (const [key, net] of Object.entries(S.dynamic.agents))
+    add(key, net.label, net.color,
+      s => networkDecision(net, S.board, s, S.phase === "before" ? net.before.layers : net.layers, S.dynamic),
+      {learner: true});
+  const blind = S.dynamic.blind;
+  if (S.board.n === S.dynamic.n)
+    add("blind", blind.label, blind.color, (s, pair, rng) => S.phase === "before" ? uniform(ALL, rng)
+      : {die: +blind.policy[s - 1], type: "q", values: blind.values[s - 1]}, {learner: true});
+  return list;
+}
+
+function twoDiceAgents() {
+  const list = [], two = S.data && S.two[S.boardKey];
+  const add = (key, label, color, decide, extra = {}) => list.push({key, label, color, decide, learner: false, ...extra});
+  const fromTable = (a, s, pair) => {
+    const i = (s - 1) * PAIRS.length + pairIndex(...pair), dice = [...PAIRS[pairIndex(...pair)]];
+    const k = +a.policy[i];
+    return {die: dice[k], type: "q",
+            values: only(dice, d => a.values[i][dice[0] === dice[1] ? k : dice.indexOf(d)])};
+  };
+  if (two) {
+    const q = two.agents.qlearning2;
+    add("qlearning2", q.label, q.color,
+      (s, pair, rng) => S.phase === "before" ? uniform([...new Set(pair)], rng) : fromTable(q, s, pair), {learner: true});
+  }
+  add("optimal2", "Optimal (value iteration)", "#0a3069", (s, pair) => {
+    const dice = [...new Set(pair)].sort((a, b) => a - b), row = S.exact.Q2[s];
+    let die = dice[0];
+    dice.forEach(d => { if (row[d - 1] > row[die - 1]) die = d; });
+    return {die, type: "q", values: only(dice, d => row[d - 1])};
+  });
+  add("greedy2", "Greedy: land furthest ahead", "#2e7d32", (s, pair) => landingDecision([...pair])(s));
+  add("larger", "Always the larger die", "#8a6d3b", (s, pair) => ({die: Math.max(...pair), type: null, values: null}));
+  add("random2", "Random choice", "#8c959f", (s, pair, rng) => uniform([...new Set(pair)], rng));
+  return list;
+}
+
+function fillAgents() {
+  S.agents = twoDiceRules() ? twoDiceAgents() : singleDieAgents();
+  const sel = $("agentSel");
+  sel.innerHTML = "";
+  S.agents.forEach(a => sel.appendChild(new Option(a.label, a.key)));
+  const fallback = ["qlearning", "qlearning2", "dqn_dyn", "optimal2", "bfs"].find(k => S.agents.some(a => a.key === k));
+  if (!S.agents.some(a => a.key === S.agentKey)) S.agentKey = fallback;
+  sel.value = S.agentKey;
+  syncPhase();
+}
+
+const agent = () => S.agents.find(a => a.key === S.agentKey);
+
+function syncPhase() {
+  const learner = agent().learner;
+  document.querySelectorAll("#phase button").forEach(b => {
+    b.disabled = !learner;
+    b.classList.toggle("on", learner && b.dataset.phase === S.phase);
+    b.title = learner ? "" : "This agent does not learn, so there is no before / after.";
+  });
+}
+
+// ------------------------------------------------------------ games
+function newPlayer(kind, label, color) {
+  return {kind, label, color, pos: 1, moves: 0, ret: 0, done: false, out: false, path: [], log: [], pair: null, next: null};
+}
+
+function rollPair() {
+  const die = () => 1 + Math.floor(S.rng() * 6);
+  return [die(), die()];
+}
+
+// Roll (if the rules use dice) and, for the agent, decide the next move before it is made.
+function prepare(p) {
+  if (p.done || p.out) { p.pair = null; p.next = null; return; }
+  p.pair = twoDiceRules() ? rollPair() : null;
+  p.next = p.kind === "agent" ? agent().decide(p.pos, p.pair, S.rng, p.moves) : null;
+}
+
+function restart() {
+  S.token++;                                   // cancels any running animation or loop
+  S.playing = false;
+  S.gameNo++;
+  S.rng = mulberry32(S.gameNo * 7919 + 13);
+  $("banner").classList.add("hidden");
+  const a = agent();
+  const me = newPlayer("agent", a.label, a.color);
+  if (S.mode === "race") {
+    const ta = newPlayer("ta", "TA", TA_COLOR);
+    S.players = [ta, me];
+    S.turn = $("raceFirst").value === "ta" ? 0 : 1;
+  } else {
+    S.players = [me];
+    S.turn = 0;
+  }
+  S.over = false;
+  S.busy = false;
+  S.players.forEach(prepare);
+  drawTrails();
+  $("tokens").innerHTML = "";                   // the players (and their colours) may have changed
+  S.players.forEach(p => placeToken(p, pointOf(1)));
+  render();
+  if (S.mode === "race") runAgentTurn(S.token);
+}
+
+const speedFactor = () => +$("speed").value;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function move(p, die, animate) {
+  const token = S.token, b = S.board, from = p.pos, m = transition(b, from, die);
+  p.moves++;
+  p.ret += m.reward;
+  const segs = segmentsOf(from, m);
+  if (animate && !document.hidden) {
+    const done = [];
+    for (const g of segs) {
+      const duration = (g.kind === "move" ? 1500 : 1900) / (1 + speedFactor());
+      const start = performance.now();
+      for (;;) {
+        const t = Math.min(1, (performance.now() - start) / duration);
+        placeToken(p, along(g, t));
+        drawTrails(p, done.concat([partial(g, t)]));
+        if (t >= 1) break;
+        await new Promise(requestAnimationFrame);
+        if (token !== S.token) return false;
+      }
+      done.push(g);
+    }
+  }
+  p.pos = m.next;
+  p.done = m.done;
+  p.out = !m.done && p.moves >= RULES.maxStepsFactor * b.n;
+  p.path.push(...segs);
+  p.log.push({n: p.moves, pair: p.pair, die, from, target: m.target, to: m.next, event: m.event, reward: m.reward, ret: p.ret});
+  placeToken(p, pointOf(p.pos));
+  drawTrails();
+  return true;
+}
+
+async function step(animate = true) {
+  const p = S.players[0], token = S.token;
+  if (S.busy || !p.next) return;
+  S.busy = true;
+  render();
+  if (!(await move(p, p.next.die, animate)) || token !== S.token) return;
+  prepare(p);
+  S.over = p.done || p.out;
+  if (S.over) S.playing = false;
+  S.busy = false;
+  render();
+}
+
+async function play() {
+  if (S.playing) { S.playing = false; render(); return; }
+  if (S.over) restart();
+  S.playing = true;
+  const token = S.token;
+  render();
+  while (S.playing && token === S.token && !S.over) {
+    if (S.busy) { await sleep(50); continue; }
+    await step();
+    await sleep(1200 / speedFactor());
+  }
+}
+
+async function finish() {
+  if (S.busy || S.over) return;
+  S.playing = false;
+  while (!S.over) await step(false);
+}
+
+// ------------------------------------------------------------ race
+function nextTurn() {
+  const active = i => !S.players[i].done && !S.players[i].out;
+  if (S.players.some(p => p.done) || (!active(0) && !active(1))) { S.over = true; return; }
+  if (active(1 - S.turn)) S.turn = 1 - S.turn;
+}
+
+async function raceMove(die) {
+  const p = S.players[S.turn], token = S.token;
+  S.busy = true;
+  render();
+  if (!(await move(p, die, true)) || token !== S.token) return;
+  nextTurn();
+  prepare(p);
+  S.busy = false;
+  render();
+  if (S.over) showWinner();
+  else runAgentTurn(token);
+}
+
+async function runAgentTurn(token) {
+  if (S.mode !== "race" || S.over || S.busy || S.players[S.turn].kind !== "agent") return;
+  S.busy = true;
+  render();
+  await sleep(350 + 3500 / speedFactor());      // time for the class to read the agent's decision
+  if (token !== S.token) return;
+  S.busy = false;
+  raceMove(S.players[S.turn].next.die);
+}
+
+function showWinner() {
+  const winner = S.players.find(p => p.done), b = $("banner");
+  const title = !winner ? "Draw" : winner.kind === "ta" ? "TA wins!" : "Agent wins!";
+  const sub = !winner ? "Nobody reached the goal within the move limit."
+    : `${winner.label} reached square ${S.board.n} in ${winner.moves} moves (fewest possible with free dice: ${S.exact.dist[1]}).`;
+  // A colour stripe instead of coloured text: the dark agent colours cannot be read on the dark banner.
+  b.style.borderTop = winner ? `10px solid ${winner.color}` : "none";
+  b.innerHTML = `<b>${title}</b><div>${sub}</div><button id="again">Race again</button>`;
+  b.classList.remove("hidden");
+  $("again").onclick = restart;
+}
+
+// ------------------------------------------------------------ board drawing
+const cols = () => (S.board.n > 100 ? 20 : 10);      // 200 squares: wider, so numbers stay readable
+const rows = () => Math.ceil(S.board.n / cols());
+function pointOf(s) {
+  const i = s - 1, r = Math.floor(i / cols());
+  let c = i % cols();
+  if (r % 2 === 1) c = cols() - 1 - c;
+  return [c * CS + CS / 2, (rows() - 1 - r) * CS + CS / 2];
+}
+function control(p, q) {
+  const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1;
+  return [mx - dy / L * L * 0.22, my + dx / L * L * 0.22];
+}
+const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+const along = (g, t) => g.c ? lerp(lerp(g.p, g.c, t), lerp(g.c, g.q, t), t) : lerp(g.p, g.q, t);
+const partial = (g, t) => g.c ? {p: g.p, c: lerp(g.p, g.c, t), q: along(g, t), kind: g.kind}
+                              : {p: g.p, q: along(g, t), kind: g.kind};
+
+function segmentsOf(from, m) {
+  if (m.event === "invalid") return [];
+  const segs = [{p: pointOf(from), q: pointOf(m.target), kind: "move"}];
+  if (m.next !== m.target) {
+    const p = pointOf(m.target), q = pointOf(m.next), snake = m.next < m.target;
+    segs.push({p, q, c: snake ? control(p, q) : null, kind: snake ? "snake" : "ladder"});
+  }
+  return segs;
+}
+
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+function drawBoard() {
+  const b = S.board, svg = $("board"), W = cols() * CS, H = rows() * CS, dist = S.exact.dist;
+  svg.innerHTML = "";
+  svg.setAttribute("viewBox", `-2 -2 ${W + 4} ${H + 4}`);
+  const cells = el("g", {}, svg);
+  for (let s = 1; s <= b.n; s++) {
+    const [x, y] = pointOf(s);
+    const g = el("g", {}, cells);
+    const fill = s === b.n ? "#ffe9a8" : s === 1 ? "#fff6cf" : s % 2 ? "#f3f5f8" : "#fff";
+    el("rect", {x: x - CS / 2, y: y - CS / 2, width: CS, height: CS, fill, stroke: "#c3cbd4"}, g);
+    el("text", {x: x - CS / 2 + 4, y: y - CS / 2 + 16, "font-size": 15, "font-weight": 600, fill: "#424a53"}, g).textContent = s;
+    if (s === 1 || s === b.n)
+      el("text", {x, y: y + 22, "font-size": 11.5, "font-weight": 800, "text-anchor": "middle", fill: "#7d5300"}, g)
+        .textContent = s === 1 ? "START" : "GOAL";
+    const what = b.ladders[s] ? `ladder up to ${b.ladders[s]}` : b.snakes[s] ? `snake down to ${b.snakes[s]}`
+      : s === b.n ? "goal" : `${dist[s]} moves to the goal (BFS)`;
+    el("title", {}, g).textContent = `Square ${s}: ${what}`;
+  }
+  const art = el("g", {"pointer-events": "none"}, svg);
+  for (const a in b.ladders) {
+    const p = pointOf(+a), q = pointOf(b.ladders[a]), dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy);
+    const nx = -dy / L * 7, ny = dx / L * 7, stroke = {stroke: "#2da44e", "stroke-linecap": "round", opacity: 0.75};
+    for (const k of [1, -1])
+      el("line", {x1: p[0] + k * nx, y1: p[1] + k * ny, x2: q[0] + k * nx, y2: q[1] + k * ny, "stroke-width": 4.5, ...stroke}, art);
+    const rungs = Math.max(2, Math.floor(L / 17));
+    for (let i = 1; i < rungs; i++) {
+      const m = lerp(p, q, i / rungs);
+      el("line", {x1: m[0] + nx, y1: m[1] + ny, x2: m[0] - nx, y2: m[1] - ny, "stroke-width": 3, ...stroke}, art);
+    }
+  }
+  for (const h in b.snakes) {
+    const p = pointOf(+h), q = pointOf(b.snakes[h]), c = control(p, q);
+    el("path", {d: `M${p} Q${c} ${q}`, stroke: "#cf222e", "stroke-width": 7.5, fill: "none", "stroke-linecap": "round", opacity: 0.7}, art);
+    el("circle", {cx: p[0], cy: p[1], r: 8, fill: "#cf222e", opacity: 0.85}, art);
+    el("circle", {cx: p[0] - 3, cy: p[1] - 2, r: 1.8, fill: "#fff"}, art);
+    el("circle", {cx: p[0] + 3, cy: p[1] - 2, r: 1.8, fill: "#fff"}, art);
+  }
+  el("g", {id: "trails", "pointer-events": "none"}, svg);
+  el("g", {id: "tokens", "pointer-events": "none"}, svg);
+}
+
+const pathD = segs => segs.map(g => `M${g.p} ${g.c ? `Q${g.c} ${g.q}` : `L${g.q}`}`).join(" ");
+
+// Recent moves are drawn strongly, older ones faintly, so long games stay readable.
+function drawTrails(moving, extra) {
+  const layer = $("trails");
+  layer.innerHTML = "";
+  (S.players || []).forEach((p, i) => {
+    const segs = p === moving ? p.path.concat(extra) : p.path;
+    const shift = S.players.length > 1 ? (i ? 5 : -5) : 0;
+    const style = {fill: "none", stroke: p.color, "stroke-linecap": "round", transform: `translate(${shift},${shift})`};
+    const old = segs.slice(0, -14), recent = segs.slice(-14);
+    if (old.length) el("path", {d: pathD(old), "stroke-width": 2.5, opacity: 0.18, ...style}, layer);
+    if (recent.length) el("path", {d: pathD(recent), "stroke-width": 4.5, opacity: 0.85, ...style}, layer);
+  });
+}
+
+function placeToken(p, point) {
+  const layer = $("tokens"), i = S.players.indexOf(p), id = "token" + i;
+  let g = $(id);
+  if (!g) {
+    g = el("g", {id}, layer);
+    el("circle", {r: 15, fill: p.color, stroke: "#fff", "stroke-width": 3.5}, g);
+    el("text", {y: 5.5, "text-anchor": "middle", "font-size": 15, "font-weight": 800, fill: "#fff"}, g)
+      .textContent = p.kind === "ta" ? "T" : "A";
+  }
+  const shift = S.players.length > 1 ? (i ? 11 : -11) : 0;
+  g.setAttribute("transform", `translate(${point[0] + shift},${point[1] + (shift ? 6 : 4)})`);
+}
+
+// ------------------------------------------------------------ side panel
+const fmt = (v, type) => v === null || v === undefined ? "–"
+  : type === "prob" ? (100 * v).toFixed(v > 0.0995 || v === 0 ? 0 : 1) + "%"
+  : type === "q" ? v.toFixed(2) : type === "moves" ? `${v}` : `sq ${v}`;
+const HEADINGS = {q: "Q-value", prob: "probability", moves: "moves to goal", land: "lands on"};
+
+function meterWidth(v, values, type) {
+  const known = values.filter(x => x !== null && x !== undefined);
+  if (type === "prob") return 100 * v;
+  if (type === "land") return 100 * v / S.board.n;
+  const lo = Math.min(...known), hi = Math.max(...known);
+  if (hi === lo) return 100;
+  return 5 + 95 * (type === "moves" ? (hi - v) : (v - lo)) / (hi - lo);
+}
+
+function renderDecision() {
+  const p = S.players[S.players.length - 1];          // the agent
+  const two = twoDiceRules(), verdict = $("verdict");
+  $("decTitle").textContent = `${p.label}${agent().learner ? (S.phase === "before" ? " (before training)" : " (trained)") : ""}`;
+  if (!p.next) {
+    $("decSub").textContent = p.done ? "Reached the goal." : "Move limit reached.";
+    $("decTable").innerHTML = "";
+    verdict.className = "verdict na";
+    verdict.textContent = "No further decision.";
+    return;
+  }
+  const s = p.pos, d = p.next;
+  const qOpt = two ? null : argmaxDice(S.exact.Q[s]);
+  let dice = ALL, best;
+  if (two) {
+    dice = [...new Set(p.pair)].sort((a, b) => a - b);
+    const top = Math.max(...dice.map(x => S.exact.Q2[s][x - 1]));
+    best = dice.filter(x => S.exact.Q2[s][x - 1] >= top - 1e-6);
+  } else {
+    best = bfsDice(S.board, S.exact.dist, s);
+  }
+  $("decSub").textContent = two
+    ? `Next move from square ${s}. With random dice BFS does not apply: the optimum is value iteration.`
+    : `Next move from square ${s}.`;
+  const bestTag = two ? "optimal" : "BFS";
+  let html = `<table class="dice"><tr><th>die</th><th style="width:40%">${d.type ? HEADINGS[d.type] : "(no values)"}</th><th></th><th></th></tr>`;
+  dice.forEach(die => {
+    const v = d.values ? d.values[die - 1] : null;
+    const width = v === null || v === undefined ? 0 : meterWidth(v, d.values, d.type);
+    const cls = [best.includes(die) ? "opt" : "", d.die === die ? "pick" : ""].join(" ");
+    const tags = (d.die === die ? `<span class="tag pick">agent</span>` : "") +
+      (best.includes(die) ? `<span class="tag bfs">${bestTag}</span>` : "") +
+      (qOpt && qOpt.includes(die) ? `<span class="tag q" title="highest expected return (value iteration)">Q*</span>` : "");
+    html += `<tr class="${cls}"><td><span class="die">${die}</span></td>` +
+      `<td><div class="meter"><i style="width:${width}%;background:${p.color}"></i></div></td>` +
+      `<td style="text-align:right">${fmt(v, d.type)}</td><td>${tags}</td></tr>`;
+  });
+  $("decTable").innerHTML = html + "</table>";
+  if (two && dice.length === 1) {
+    verdict.className = "verdict na";
+    verdict.textContent = `Double ${dice[0]}: there is nothing to choose.`;
+  } else if (best.includes(d.die)) {
+    verdict.className = "verdict ok";
+    verdict.textContent = `✓ Die ${d.die} is ${two ? "optimal" : "BFS-optimal"}.`;
+  } else {
+    verdict.className = "verdict no";
+    const also = qOpt && qOpt.includes(d.die) ? " (it is Q*-optimal: highest return, not fewest moves)" : "";
+    verdict.textContent = `✗ Disagreement: agent picks ${d.die}, ${two ? "optimal" : "BFS-optimal"} is ${best.join(" or ")}${also}.`;
+  }
+}
+
+function renderTurn() {
+  const box = $("turnBox"), race = S.mode === "race";
+  $("turnCard").classList.toggle("hidden", !race && !twoDiceRules());
+  box.innerHTML = "";
+  const addDie = n => { const e = document.createElement("span"); e.className = "die"; e.textContent = n; box.appendChild(e); };
+  const addText = t => { const e = document.createElement("span"); e.textContent = t; box.appendChild(e); };
+  if (!race) {
+    const p = S.players[0];
+    $("turnTitle").textContent = "Dice rolled this turn";
+    if (p.pair) p.pair.forEach(addDie); else addText("Game over.");
+    return;
+  }
+  if (S.over) { $("turnTitle").textContent = "Race over"; addText("Press New race to play again."); return; }
+  const p = S.players[S.turn];
+  if (p.kind === "agent") {
+    $("turnTitle").textContent = "Agent's turn";
+    if (p.pair) { addText("Rolled"); p.pair.forEach(addDie); }
+    if (p.next) addText(`→ picks ${p.next.die}`);
+    return;
+  }
+  $("turnTitle").textContent = twoDiceRules() ? "Your turn (TA): pick one of your two dice" : "Your turn (TA): choose a die";
+  (p.pair || ALL).forEach(die => {
+    const b = document.createElement("button");
+    b.className = "diebtn";
+    b.textContent = die;
+    b.disabled = S.busy;
+    b.onclick = () => raceMove(die);
+    box.appendChild(b);
+  });
+}
+
+function renderStats() {
+  const stat = (k, v, color) => `<div class="stat"><div class="k">${k}</div><div class="v" style="color:${color || "inherit"}">${v}</div></div>`;
+  if (S.mode === "race") {
+    const [ta, me] = S.players;
+    $("stats").innerHTML = stat("TA square", ta.pos, ta.color) + stat("TA moves", ta.moves, ta.color) +
+      stat("Agent square", me.pos, me.color) + stat("Agent moves", me.moves, me.color);
+    return;
+  }
+  const p = S.players[0];
+  const third = twoDiceRules() ? stat("status", p.done ? "goal" : p.out ? "limit" : "playing")
+                               : stat("fewest (BFS)", S.exact.dist[1]);
+  $("stats").innerHTML = stat("square", `${p.pos} / ${S.board.n}`) + stat("moves", p.moves) + third + stat("return", p.ret.toFixed(0));
+}
+
+function renderLog() {
+  const entries = [];
+  S.players.forEach(p => p.log.forEach(m => entries.push({p, m})));
+  // Race: interleave by move number, the player who started first.
+  const first = S.mode === "race" && $("raceFirst").value === "agent" ? "agent" : "ta";
+  entries.sort((a, b) => a.m.n - b.m.n || (a.p.kind === first ? -1 : 1));
+  const race = S.mode === "race";
+  const rowsHtml = entries.reverse().map(({p, m}) =>
+    `<tr><td style="color:${p.color};font-weight:700">${race ? (p.kind === "ta" ? "TA " : "Agent ") : ""}${m.n}</td>` +
+    `<td>${m.pair ? `<span class="sub">(${m.pair.join(",")})</span> ` : ""}<b>${m.die}</b></td>` +
+    `<td>${m.from} → ${m.event === "invalid" ? "stays" : m.target}${m.target !== m.to ? ` → ${m.to}` : ""}</td>` +
+    `<td class="ev-${m.event}">${m.event === "normal" ? "" : m.event}</td>` +
+    `<td>${m.reward > 0 ? "+" : ""}${m.reward}</td><td>${m.ret.toFixed(0)}</td></tr>`).join("");
+  $("log").innerHTML = `<table><tr><th>#</th><th>die</th><th>square</th><th>event</th><th>reward</th><th>return</th></tr>${rowsHtml}</table>`;
+}
+
+function renderBanner() {
+  const p = S.players[0], b = $("banner");
+  if (S.mode === "race") return;
+  b.classList.toggle("hidden", !S.over);
+  if (!S.over) return;
+  const fewest = S.exact.dist[1];
+  const title = p.done ? `Goal in ${p.moves} moves` : "Move limit reached";
+  const sub = !p.done ? `Still on square ${p.pos} after ${p.moves} moves. Return ${p.ret.toFixed(0)}.`
+    : twoDiceRules() ? `Return ${p.ret.toFixed(0)}.`
+    : `Fewest possible: ${fewest}. ${p.moves === fewest ? "This game is optimal." : `${p.moves - fewest} more than BFS.`} Return ${p.ret.toFixed(0)}.`;
+  b.innerHTML = `<b>${title}</b><div>${sub}</div><button id="closeBanner">Close</button>`;
+  $("closeBanner").onclick = () => b.classList.add("hidden");
+}
+
+function render() {
+  const race = S.mode === "race";
+  $("playCtl").classList.toggle("hidden", race);
+  $("raceCtl").classList.toggle("hidden", !race);
+  $("playBtn").textContent = S.playing ? "Pause" : "Play";
+  $("stepBtn").disabled = S.playing || S.busy || S.over;
+  $("finishBtn").disabled = S.playing || S.busy || S.over;
+  $("legend").innerHTML = S.players.map(p => `<span><span class="sw" style="background:${p.color}"></span>${p.label}</span>`).join("") +
+    `<span><span class="sw" style="background:#2da44e"></span>ladder</span><span><span class="sw" style="background:#cf222e"></span>snake</span>`;
+  renderTurn();
+  renderStats();
+  renderDecision();
+  renderLog();
+  renderBanner();
+}
+
+// ------------------------------------------------------------ controls
+function bindControls() {
+  document.querySelectorAll("#modes button").forEach(b => b.onclick = () => {
+    S.mode = b.dataset.mode;
+    document.querySelectorAll("#modes button").forEach(x => x.classList.toggle("on", x === b));
+    fillAgents();
+    restart();
+  });
+  document.querySelectorAll("#phase button").forEach(b => b.onclick = () => {
+    S.phase = b.dataset.phase;
+    syncPhase();
+    S.gameNo = 0;
+    restart();
+  });
+  $("boardSel").onchange = () => { S.gameNo = 0; loadBoard(); };
+  $("c3Index").onchange = () => { S.gameNo = 0; loadBoard(); };
+  $("genN").onchange = () => { presetGen(); loadBoard(); };
+  ["genSnakes", "genLadders", "genSeed"].forEach(id => $(id).onchange = () => loadBoard());
+  $("genBtn").onclick = () => { $("genSeed").value = Math.floor(Math.random() * 100000); loadBoard(); };
+  $("agentSel").onchange = () => { S.agentKey = $("agentSel").value; S.gameNo = 0; syncPhase(); restart(); };
+  $("stepBtn").onclick = () => step();
+  $("playBtn").onclick = play;
+  $("finishBtn").onclick = finish;
+  $("resetBtn").onclick = restart;
+  $("raceReset").onclick = restart;
+  $("raceRules").onchange = () => { fillAgents(); restart(); };
+  $("raceFirst").onchange = restart;
+  document.addEventListener("keydown", e => {
+    if (["INPUT", "SELECT"].includes(e.target.tagName)) return;
+    if (S.mode === "race") {
+      const p = S.players[S.turn], die = +e.key;
+      if (!S.over && !S.busy && p.kind === "ta" && die >= 1 && die <= 6 && (!p.pair || p.pair.includes(die))) raceMove(die);
+    } else if (e.key === " " && e.target.tagName !== "BUTTON") { e.preventDefault(); play(); }
+    else if (e.key === "ArrowRight" && !S.playing) step();
+  });
+}
+
+init();
+</script>
+</body>
+</html>
