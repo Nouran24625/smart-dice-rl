@@ -18,7 +18,7 @@ from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
 
 from common import (ALGOS, BOARDS, DRL, FIG, REFERENCES, Results, cite, drl_settings, load_meta, num,
-                    pct, pm, slash)
+                    RES, pct, pm, slash)
 
 OUT = Path(__file__).parent / "SmartDice_RL_Report.docx"
 
@@ -220,6 +220,36 @@ class Facts:
             "([[F:c4curves]]). The reward arrives only at the end of a race and the table has 21N² states "
             "(52,500 on board50), so most states are seen rarely; this is the likely reason.",
         ]
+
+    def c4_dqn_text(self) -> str:
+        t = self.r.table("challenge4_dqn_board100").set_index("my policy")
+        dqn = t[t.index.str.startswith("DQN")].iloc[0]
+        best = float(t.loc["best response (value iteration)", "exact win %"])
+        agn = float(t.loc["single-player optimum (race-agnostic)", "exact win %"])
+        fast = float(t.loc["fastest single-player policy (race-agnostic)", "exact win %"])
+        rule = float(t.loc["one-step-greedy rule", "exact win %"])
+        win, gap = pm(dqn["exact win %"]), pm(dqn["gap to best response (pp)"])
+        within = pm(dqn["steps to within 1 pp"])
+        ev = pd.concat([pd.read_csv(p) for p in sorted((RES / "challenge4").glob("dqn_board100_*_evals.csv"))])
+        curve = ev.groupby("env_steps")["exact win %"].mean()
+        mid = int(curve.index[len(curve) // 2])
+        half = float(curve.loc[mid])
+        others = (("the Challenge 1 optimum", agn), ("the one-step-greedy rule", rule))
+        beats = [name for name, v in others if win.mean > v]
+        behind = [name for name, v in others if win.mean <= v]
+        return (
+            f"On board100 the best response wins {best:.2f}% against the single-player optimum, the fastest "
+            f"single-player policy {fast:.2f}% and the Challenge 1 optimum {agn:.2f}% ([[T:c4dqn]]). DQN ends at "
+            f"{win.mean:.2f}%, {gap.mean:.2f} points below the best response"
+            + (f", ahead of {' and '.join(beats)}" if beats else "")
+            + (f"{' but' if beats else ','} behind {' and '.join(behind)}" if behind else "")
+            + ". "
+            + (f"It stayed within 1 point of the best response after {num(within.mean)} steps on average"
+               + (f" ({within.missed} seed(s) never did)" if within.missed else "") + ". "
+               if within.mean is not None else "No seed stayed within 1 point of the best response. ")
+            + f"The curve was still rising: {half:.1f}% at {num(mid)} steps and {win.mean:.1f}% at the end "
+            "([[F:c4dqncurve]]), so more training would likely close part of the gap."
+        )
 
     def c2_row(self, board: str, policy: str) -> pd.Series:
         t = self.c2[self.c2.board == board]
@@ -748,8 +778,9 @@ def challenges(rep: Report, f: Facts) -> None:
         "expected moves, from value iteration on the move count). Exact win probabilities come "
         "from policy evaluation; 5,000 simulated races per policy check them. Q-Learning "
         f"({len(r.tab_seeds)} seeds) trained for {num(eps['board30'])} episodes on board30 and "
-        f"{num(eps['board50'])} on board50 against each opponent. Board100 (210,000 states) and the planned "
-        "DQN run were left out.",
+        f"{num(eps['board50'])} on board50 against each opponent. Board100 has 210,000 states, too many for a "
+        f"table, so DQN ({len(r.tab_seeds)} seeds, the Section 11 settings with γ = 1) raced the single-player "
+        f"optimum there for {num(r.nb.const['C4_DQN_STEPS'])} environment steps.",
     )
     keep = ["single-player optimum (race-agnostic)", "fastest single-player policy (race-agnostic)",
             "best response (value iteration)", "Q-Learning (3 seeds)"]
@@ -767,6 +798,17 @@ def challenges(rep: Report, f: Facts) -> None:
     rep.figure("challenge4_race_policies.png", "Exact win probability of each policy against each opponent.",
                key="c4bars")
     rep.text(*f.c4_text())
+    d4 = r.table("challenge4_dqn_board100")
+    rep.table(["My policy", "Exact win %", "Gap to best response (pp)", "Simulated win % (5,000 races)",
+               "Optimal choice %", "Steps to within 1 pp"],
+              df_rows(d4.replace({"single-player optimum (race-agnostic)": "Challenge 1 optimum (race-agnostic)"}),
+                      ["my policy", "exact win %", "gap to best response (pp)", "simulated win % (5,000 races)",
+                       "optimal-choice %", "steps to within 1 pp"]),
+              "Racing the Challenge 1 optimum on board100: fixed policies and DQN (mean ± std over 3 seeds).",
+              size=8, key="c4dqn")
+    rep.figure("challenge4_dqn_board100.png", "Exact win probability of DQN's greedy policy on board100 during "
+               "training (mean ± std over 3 seeds).", width=5.5, key="c4dqncurve")
+    rep.text(f.c4_dqn_text())
 
     rep.heading("5.5 Challenge 5: DQN against Q-Learning on larger boards", 2)
     sc = r.table("challenge5_scaling")
@@ -968,8 +1010,8 @@ def closing(rep: Report, f: Facts, meta: dict) -> None:
         "Episode budgets were generous, so convergence points, not budgets, measure speed.",
         "All boards come from one generator. Layouts with ladder-snake cycles near the start could change the "
         "conclusions about reward design.",
-        "Challenges 2 and 4 use tabular agents only. The race was run on boards 30 and 50; the planned DQN "
-        "race on the 100-square board was not run.",
+        "Challenge 2 uses tabular agents only. In Challenge 4, Q-Learning raced on boards 30 and 50, and DQN "
+        "raced only the single-player optimum on the 100-square board.",
     ])
     rep.heading("9. Conclusion")
     rep.text(

@@ -385,11 +385,16 @@ def build(deck: Deck, f: Facts, meta: dict) -> None:
         "best response (value iteration)", "single-player optimum (race-agnostic)", "fastest single-player policy (race-agnostic)")}
     ch = r.table("challenge4_policy_changes")
     ch30 = ch[(ch.board == "board30") & (ch.opponent == key[1])].iloc[0]
+    d4 = r.table("challenge4_dqn_board100").set_index("my policy")
+    d4_dqn = pm(d4[d4.index.str.startswith("DQN")].iloc[0]["exact win %"]).mean
+    d4_best = float(d4.loc["best response (value iteration)", "exact win %"])
     s = deck.new("Two more rules: a snake skip and a race",
                  "Both use random dice, so value iteration gives the exact optimum and learned policies are scored "
                  "exactly. Skip: the optimum always spends it, and also changes its dice to land on a snake head on "
                  "purpose. Race: the best response is almost exactly the fastest single-player policy; the Challenge 1 "
-                 "policy loses because it maximises reward, not the chance of arriving first.")
+                 "policy loses because it maximises reward, not the chance of arriving first. On board100 (210,000 "
+                 f"states) DQN reaches {d4_dqn:.1f}% after {num(r.nb.const['C4_DQN_STEPS'])} steps, against "
+                 f"{d4_best:.1f}% for the best response.")
     deck.label(s, "One snake skip (board50)", 0.6, 1.5, 6, 0.5, 22, t["accent"], bold=True)
     deck.stat(s, f"+{v['two dice: value of the skip']:.1f}", "expected return the skip is worth", 0.6, 2.1, 2.9, 1.7)
     deck.stat(s, f"{ql2:.1f}%", "Q-Learning below the optimum", 3.6, 2.1, 2.9, 1.7)

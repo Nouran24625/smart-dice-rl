@@ -130,7 +130,10 @@ are approved and are done alongside.
   1 pp, optimal-choice %. Plots: win probability vs episodes; heatmap of where race-optimal ≠ single-player.
 - **Done:** Q-Learning 200k (board30) / 400k (board50) episodes. Added a second race-agnostic policy, the fastest
   single-player policy (fewest expected moves): the best response matches it almost everywhere, so the heatmap
-  was replaced by `challenge4_policy_changes.csv` and a bar chart of win probabilities. DQN on board 100 not run.
+  was replaced by `challenge4_policy_changes.csv` and a bar chart of win probabilities.
+- **DQN done:** board 100 vs the single-player optimum, 221 one-hot inputs, Section 11 settings with γ=1, 2M steps,
+  3 seeds, exact win probability every 40k steps. Ends at 50.56 ± 0.41% against a best response of 56.37% (gap
+  5.81 pp), below both the Challenge 1 optimum (52.50%) and the greedy rule (53.62%); still rising slowly at 2M steps.
 
 ### 14.4 Live Gradio app (done)
 - Cell at the end of Section 14: board + agent + mode (watch / random dice / race), drawn with `draw_board`,
