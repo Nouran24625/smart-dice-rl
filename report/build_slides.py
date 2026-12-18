@@ -1,4 +1,4 @@
-"""report/SmartDice_RL_Slides.pptx: about 12 slides for the discussion, with speaker notes.
+"""report/SmartDice_RL_Slides.pptx: about 13 slides for the discussion, with speaker notes.
 
     python report/build_slides.py
 
@@ -367,8 +367,7 @@ def build(deck: Deck, f: Facts, meta: dict) -> None:
                  "Random dice: two dice are rolled and the agent picks one, so BFS no longer applies. New boards: one "
                  f"network trained on {r.c3_per_board[r.c3_per_board.split == 'train'].board.nunique()} boards plays "
                  f"{r.c3_per_board[r.c3_per_board.split == 'test'].board.nunique()} unseen ones. Bottom: on larger boards Q-Learning still needs "
-                 "fewer steps than DQN (left), and both end with most squares optimal (right). "
-                 "Challenges 2 and 4 were not done.")
+                 "fewer steps than DQN (left), and both end with most squares optimal (right).")
     deck.label(s, "Random dice (board100)", 0.6, 1.6, 6, 0.5, 22, t["accent"], bold=True)
     deck.stat(s, num(b100["Q-Learning"]["avg moves"], 1), "Q-Learning, avg moves", 0.6, 2.2, 2.9, 1.7)
     deck.stat(s, num(b100["Value-iteration optimum"]["avg moves"], 1), "exact optimum", 3.6, 2.2, 2.9, 1.7)
@@ -377,7 +376,29 @@ def build(deck: Deck, f: Facts, meta: dict) -> None:
     deck.stat(s, pct(pm(f.c3.loc[rule, "test solved %"]).mean), "one-step greedy rule", 9.9, 2.2, 2.9, 1.7)
     deck.picture(s, "challenge5_scaling.png", 0.5, 4.2, 12.3, 2.6)
 
-    # 12. research question and conclusion
+    # 12. Challenges 2 and 4
+    v = f.c2_val.loc["board50"]
+    ql2 = pm(f.c2_row("board50", "Q-Learning")["gap to optimum %"]).mean
+    c4 = f.c4.set_index(["board", "opponent", "my policy"])
+    key = ("board30", "one-step-greedy rule")
+    win = {k: pm(c4.loc[(*key, k), "exact win %"]).mean for k in (
+        "best response (value iteration)", "single-player optimum (race-agnostic)", "fastest single-player policy (race-agnostic)")}
+    ch = r.table("challenge4_policy_changes")
+    ch30 = ch[(ch.board == "board30") & (ch.opponent == key[1])].iloc[0]
+    s = deck.new("Two more rules: a snake skip and a race",
+                 "Both use random dice, so value iteration gives the exact optimum and learned policies are scored "
+                 "exactly. Skip: the optimum always spends it, and also changes its dice to land on a snake head on "
+                 "purpose. Race: the best response is almost exactly the fastest single-player policy; the Challenge 1 "
+                 "policy loses because it maximises reward, not the chance of arriving first.")
+    deck.label(s, "One snake skip (board50)", 0.6, 1.5, 6, 0.5, 22, t["accent"], bold=True)
+    deck.stat(s, f"+{v['two dice: value of the skip']:.1f}", "expected return the skip is worth", 0.6, 2.1, 2.9, 1.7)
+    deck.stat(s, f"{ql2:.1f}%", "Q-Learning below the optimum", 3.6, 2.1, 2.9, 1.7)
+    deck.label(s, "Racing the greedy rule (board30)", 6.9, 1.5, 6, 0.5, 22, t["accent"], bold=True)
+    deck.stat(s, pct(win["best response (value iteration)"], 1), "best response win rate", 6.9, 2.1, 2.9, 1.7)
+    deck.stat(s, pct(win["single-player optimum (race-agnostic)"], 1), "Challenge 1 policy win rate", 9.9, 2.1, 2.9, 1.7)
+    deck.picture(s, "challenge4_race_policies.png", 0.5, 4.1, 12.3, 2.9)
+
+    # 13. research question and conclusion
     s = deck.new("Why RL if BFS works?",
                  "BFS needs a known model, deterministic moves and a small state space. The core game has all three, so "
                  "BFS is simpler there. RL is for when one of them fails. Then invite questions.")

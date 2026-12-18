@@ -3,7 +3,7 @@
 Working notes for adding Challenges 3, 2 and 4 and the play/export demo. Later sessions should read this
 file instead of re-reading the notebook. Section numbers refer to `SmartDice_RL.ipynb`.
 
-**Status:** 13.4 (v2 run pending), 14.3 and 14.4 done; 13.5 and 13.6 not started. Fixes to existing sections (see the end)
+**Status:** 13.4 (v2 run pending), 14.3 and 14.4 done; 13.5 and 13.6 done (tabular runs, see their notes below). Fixes to existing sections (see the end)
 are approved and are done alongside.
 
 ---
@@ -113,6 +113,9 @@ are approved and are done alongside.
   episodes until exact return stays within 1% of V\*.
 - Plots: learning curves vs with-skip / no-skip optimum and random; spend rate per snake; board coloured by
   spend rate. ~10–20 min.
+- **Done:** two-dice version as planned, budgets raised to 120k / 180k / 300k episodes (the first run at a third of
+  that stopped 2–5% below the optimum); spend rate per snake saved as `challenge2_skip_use.csv` (bar chart, no
+  board colouring).
 
 ### 13.6 Challenge 4: racing an opponent
 - Random dice (Challenge 1 rules); agent moves first, then a fixed opponent moves inside `step()`. State
@@ -125,6 +128,9 @@ are approved and are done alongside.
 - Q-Learning 3 seeds on boards 30/50 × 3 opponents; DQN 3 seeds on board 100 vs the expert (flag).
 - Metrics: exact win probability ± std, gap to best response (pp), 5,000-game check, episodes to within
   1 pp, optimal-choice %. Plots: win probability vs episodes; heatmap of where race-optimal ≠ single-player.
+- **Done:** Q-Learning 200k (board30) / 400k (board50) episodes. Added a second race-agnostic policy, the fastest
+  single-player policy (fewest expected moves): the best response matches it almost everywhere, so the heatmap
+  was replaced by `challenge4_policy_changes.csv` and a bar chart of win probabilities. DQN on board 100 not run.
 
 ### 14.4 Live Gradio app (done)
 - Cell at the end of Section 14: board + agent + mode (watch / random dice / race), drawn with `draw_board`,
@@ -143,7 +149,7 @@ are approved and are done alongside.
   from the JSON.
 - The committed `app/policies/` was generated from the saved runs in `results/` plus the Challenge 3 **v1** runs.
   After v2 is trained on Colab, copy the new JSON files into `app/policies/`.
-- Not exported, because 13.5 and 13.6 are not written yet: `skip_*.json`, `race_*.json`. The app's Race mode is
+- Not exported yet: `skip_*.json`, `race_*.json` (13.5 and 13.6 are written but not added to the app). The app's Race mode is
   TA vs agent under the core or two-dice rules, not the Challenge 4 agent.
 
 ## 4. Problems found in existing sections (approved fixes)

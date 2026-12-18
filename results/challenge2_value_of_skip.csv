@@ -1,0 +1,4 @@
+board,chosen dice: BFS moves without skip,chosen dice: BFS moves with skip,chosen dice: V* without skip,chosen dice: V* with skip,two dice: V* without skip (Challenge 1),two dice: V* with skip,two dice: value of the skip,two dice: states where the skip changes the die,... of which the new die lands on a snake head
+board30,4,4,135.4319,135.4319,101.35169716448726,105.04521412300413,3.6935169585168666,37,32
+board50,5,5,133.495481,133.495481,99.4055391957268,104.23230968006006,4.826770484333252,38,18
+board100,6,6,172.53680519,172.53680519,103.76597663215597,108.49260274158328,4.726626109427315,49,21

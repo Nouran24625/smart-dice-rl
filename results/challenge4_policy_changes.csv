@@ -1,0 +1,7 @@
+board,opponent,decisions where the die matters,best response differs from the fastest policy,best response differs from the Challenge 1 optimum
+board30,random choice,6785,0,2208
+board30,one-step-greedy rule,6785,0,2208
+board30,single-player optimum,6785,0,2208
+board50,random choice,18486,10,1823
+board50,one-step-greedy rule,18486,8,1825
+board50,single-player optimum,18486,8,1825

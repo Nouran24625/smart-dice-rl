@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pandas as pd
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
@@ -111,7 +112,7 @@ class Report:
 
 
 def df_rows(df, columns) -> list[list[str]]:
-    return [[str(v) for v in row] for row in df[columns].itertuples(index=False)]
+    return [["" if pd.isna(v) else str(v) for v in row] for row in df[columns].itertuples(index=False)]
 
 
 def seeds_won(value: str) -> tuple[int, int]:
@@ -159,6 +160,10 @@ class Facts:
         self.c3_hard = r.table("challenge3_hard_and_dense").set_index("agent")
         self.c3_retrain = r.table("challenge3_retrain_per_board").iloc[0]
         self.c5 = r.table("challenge5_board200").set_index("agent")
+        self.c2_val = r.table("challenge2_value_of_skip").set_index("board")
+        self.c2 = r.table("challenge2_snake_skip")
+        self.c2_use = r.table("challenge2_skip_use")
+        self.c4 = r.table("challenge4_race")
         lates = [pm(self.tab[(b, "SARSA")]["late stability %"]).mean for b in BOARDS]
         self.sarsa_worst_late = min(zip(lates, BOARDS))
 
@@ -177,6 +182,92 @@ class Facts:
     def speed_value(self, board, scheme, column):
         s = self.speed
         return pm(s[(s.board == board) & (s.scheme == scheme)][column].iloc[0])
+
+
+    def c4_text(self) -> list[str]:
+        t = self.c4.set_index(["board", "opponent", "my policy"])
+        ch = self.r.table("challenge4_policy_changes")
+        boards = list(dict.fromkeys(self.c4.board))
+        opps = list(dict.fromkeys(self.c4.opponent))
+        agn = {(b, o): pm(t.loc[(b, o, "single-player optimum (race-agnostic)"), "gap to best response (pp)"]).mean
+               for b in boards for o in opps}
+        fast = {(b, o): pm(t.loc[(b, o, "fastest single-player policy (race-agnostic)"), "gap to best response (pp)"]).mean
+                for b in boards for o in opps}
+        ql = {(b, o): pm(t.loc[(b, o, "Q-Learning (3 seeds)"), "gap to best response (pp)"]).mean for b in boards for o in opps}
+        reached = [(b, o) for b in boards for o in opps
+                   if pm(t.loc[(b, o, "Q-Learning (3 seeds)"), "episodes to within 1 pp"]).mean is not None]
+        diff_fast = {b: (int(ch[ch.board == b]["best response differs from the fastest policy"].min()),
+                         int(ch[ch.board == b]["best response differs from the fastest policy"].max()),
+                         int(ch[ch.board == b]["decisions where the die matters"].iloc[0])) for b in boards}
+        diff_c1 = {b: int(ch[ch.board == b]["best response differs from the Challenge 1 optimum"].max()) for b in boards}
+        rng = lambda d: f"{d[0]}" if d[0] == d[1] else f"{d[0]}-{d[1]}"
+        return [
+            "Racing barely changes the best move. The best response picks another die than the fastest "
+            "single-player policy in "
+            + " and ".join(f"{rng(diff_fast[b])} of {diff_fast[b][2]:,} decisions on {b}" for b in boards)
+            + (", and the two have the same win probability to two decimals. The " if max(fast.values()) < 0.005 else
+               f", and the fastest policy is at most {max(fast.values()):.2f} percentage points behind it. The ")
+            + "Challenge 1 optimum is a different matter: it disagrees with the best response in up to "
+            + " and ".join(f"{diff_c1[b]:,} decisions on {b}" for b in boards)
+            + f" and loses {min(agn.values()):.2f} to {max(agn.values()):.2f} points of win probability, because "
+            "it maximises its discounted return, ladder bonuses included, not its chance of arriving first. In a "
+            "race without capturing, what matters is the objective, not where the opponent stands.",
+            f"Q-Learning, learning only from wins and losses, ends {min(ql.values()):.1f} to {max(ql.values()):.1f} "
+            "points below the best response. "
+            + (f"It stayed within 1 point in {len(reached)} of the {len(ql)} board and opponent settings. " if reached else
+               "No run stayed within 1 point of the best response. ")
+            + "Its win probability rises quickly and then creeps up slowly until the end of training "
+            "([[F:c4curves]]). The reward arrives only at the end of a race and the table has 21N² states "
+            "(52,500 on board50), so most states are seen rarely; this is the likely reason.",
+        ]
+
+    def c2_row(self, board: str, policy: str) -> pd.Series:
+        t = self.c2[self.c2.board == board]
+        return t[t.policy.str.startswith(policy)].iloc[0]
+
+    def c2_text(self) -> list[str]:
+        v = self.c2_val
+        value = [v.loc[b, "two dice: value of the skip"] for b in BOARDS]
+        share = [100 * value[i] / v.loc[b, "two dice: V* with skip"] for i, b in enumerate(BOARDS)]
+        rule = "Challenge 1 optimum, skip at the first snake"
+        captured = [100 * (pm(self.c2_row(b, rule)["exact return"]).mean - v.loc[b, "two dice: V* without skip (Challenge 1)"])
+                    / v.loc[b, "two dice: value of the skip"] for b in BOARDS]
+        opt = self.c2_use[self.c2_use.policy == "optimum"].dropna(subset=["skip spent %"])
+        always = bool((opt["skip spent %"] >= 99.5).all())
+        gap = {a: [pm(self.c2_row(b, a)["gap to optimum %"]).mean for b in BOARDS] for a in ("Q-Learning", "SARSA")}
+        rule_gap = [pm(self.c2_row(b, rule)["gap to optimum %"]).mean for b in BOARDS]
+        beats = [b for i, b in enumerate(BOARDS) if min(gap["Q-Learning"][i], gap["SARSA"][i]) < rule_gap[i]]
+        within = [b for b in BOARDS for a in ("Q-Learning", "SARSA")
+                  if pm(self.c2_row(b, a)["episodes to within 1%"]).mean is not None]
+        ql = self.c2[self.c2.policy.str.startswith("Q-Learning")]
+        missed = self.c2_use[self.c2_use.policy.isin(["Q-Learning", "SARSA"])].dropna(subset=["skip spent %"])
+        missed = missed[missed["skip spent %"] < 50]
+        texts = [
+            f"With random dice the skip is worth {slash(value, lambda x: f'{x:.2f}')} in expected return on boards "
+            f"30 / 50 / 100, {slash(share, lambda x: f'{x:.1f}%')} of the optimal return. "
+            + ("The optimum spends it every time it lands on a snake with the skip in hand ([[F:c2use]]). "
+               if always else "")
+            + "While the skip is available it also plays differently: it changes its die in "
+            f"{slash([v.loc[b, 'two dice: states where the skip changes the die'] for b in BOARDS])} states compared "
+            f"with Challenge 1, and in {slash([v.loc[b, '... of which the new die lands on a snake head'] for b in BOARDS])} "
+            "of them the new die lands on a snake head on purpose, to spend the skip and stand there. "
+            + f"Spending the skip at the first snake on top of the Challenge 1 optimum already gains "
+            f"{slash(captured, lambda x: f'{x:.0f}%')} of the skip's value.",
+            f"Learning from play, Q-Learning ends {slash(gap['Q-Learning'], lambda x: f'{x:.2f}%')} and SARSA "
+            f"{slash(gap['SARSA'], lambda x: f'{x:.2f}%')} below the optimum, against "
+            f"{slash(rule_gap, lambda x: f'{x:.2f}%')} for the simple rule. "
+            + (f"A learner beats the simple rule on {', '.join(beats)} only. " if beats and len(beats) < 3 else
+               "A learner beats the simple rule on every board. " if beats else
+               "No learner beats the simple rule. ")
+            + (f"Runs that stayed within 1% of the optimum until the end of training appear on "
+               f"{', '.join(sorted(set(within), key=BOARDS.index))} only. " if within else
+               "No run stayed within 1% of the optimum until the end of training. ")
+            + (f"A visible error is keeping the skip: on {len(missed)} snake(s) a learner spends it less than half "
+               "the time. 'Spend' and 'keep' only differ on the few states where the move lands on a snake head, so "
+               "those Q-values most likely get too few updates to separate. " if len(missed) else ""),
+        ]
+        return texts
+
 
 
 # ---------------------------------------------------------------------------- sections
@@ -219,13 +310,16 @@ def summary(rep: Report, f: Facts) -> None:
         f"A2C on {f.optimal_seeds['A2C'][0]}. Q-Learning needed the fewest environment steps; DQN needed "
         f"{num(f.dqn_ratio[0])} to {num(f.dqn_ratio[1])} times more. SARSA with a constant learning rate "
         "kept switching between near-equal routes, and a decaying learning rate fixed this.",
-        f"Four of the six advanced challenges were done. With random dice, BFS no longer applies, and "
+        f"All six advanced challenges were done. With random dice, BFS no longer applies, and "
         f"Q-Learning learned from play alone to finish in {num(f.c1['board100']['Q-Learning']['avg moves'], 1)} "
         f"moves on average on the 100-square board, against {num(f.c1['board100']['Value-iteration optimum']['avg moves'], 1)} "
         "for the exact optimum. Reward design matters: raising the ladder reward from "
         f"+{r.rewards['ladder']:.0f} to +{f.loops['loop']['board30']} (30 squares) or +{f.loops['loop']['board100']} "
-        "(100 squares) makes the optimal policy loop between a ladder and a snake forever. On new boards "
-        "every game, the trained networks finish almost every game but do not yet beat a one-line greedy rule.",
+        "(100 squares) makes the optimal policy loop between a ladder and a snake forever. On new boards, "
+        "the trained networks finish almost every game but do not yet beat a one-line greedy rule. "
+        f"A once-per-game snake skip is worth {slash([f.c2_val.loc[b, 'two dice: value of the skip'] for b in BOARDS], lambda x: f'{x:.1f}')} "
+        "points of expected return on boards 30 / 50 / 100, and in a race against a fixed opponent the best "
+        "response is almost exactly the fastest single-player policy: racing changes the objective, hardly the moves.",
     )
 
 
@@ -518,8 +612,9 @@ def results(rep: Report, f: Facts) -> None:
 def challenges(rep: Report, f: Facts) -> None:
     r = f.r
     rep.heading("5. Advanced challenges")
-    rep.text("Challenges 1, 3, 5 and 6 were done. Challenges 2 (limited special actions) and 4 (multiple "
-             "players) were not implemented.")
+    rep.text("All six challenges were done. Challenges 2 (one snake skip per game) and 4 (racing an opponent) "
+             "were added last; like Challenge 1 they use random dice, so value iteration gives the exact optimum "
+             "and every learned policy is scored by exact policy evaluation instead of sampled games.")
 
     rep.heading("5.1 Challenge 1: random dice", 2)
     c1 = r.table("challenge1_random_dice")
@@ -542,9 +637,49 @@ def challenges(rep: Report, f: Facts) -> None:
               "Random dice: winning probability and expected game length.", size=8.5)
     rep.figure("challenge1_random_dice.png", "Random dice: average moves and return of each policy.")
 
-    rep.heading("5.2 Challenge 2: limited special actions (not done)", 2)
-    rep.text("This challenge was not implemented. A natural design would add a 'shield' flag to the state "
-             "(square, shield left) and a seventh action that ignores one snake, doubling the state space.")
+    rep.heading("5.2 Challenge 2: one snake skip per game", 2)
+    val = r.table("challenge2_value_of_skip").set_index("board")
+    c2 = r.table("challenge2_snake_skip")
+    eps = r.nb.const["C2_EPISODES"]
+    rep.text(
+        "Once per game the agent may ignore a snake: when its move lands on a snake head and the skip is still "
+        "available, it can spend the skip and stay on the head square for an ordinary -1 move. The remaining "
+        "ability is part of the state, as the brief asks: a skip bit is added, and the action becomes the die "
+        "choice together with 'spend the skip if this move lands on a snake'.",
+        "In the core game, where the agent chooses any value from 1 to 6, the skip is worth nothing: the shortest "
+        f"game stays at {slash([val.loc[b, 'chosen dice: BFS moves with skip'] for b in BOARDS])} moves and the "
+        "optimal return does not change, because the optimal player already steps around every snake. The skip "
+        "only becomes a real decision when the dice are random, so the main version uses the Challenge 1 rules: "
+        "state (square, rolled pair, skip left) with 42N states, and 4 actions (smaller or larger die, spend or "
+        "keep the skip). Value iteration over these states gives the skip-aware optimum and the exact value of "
+        "the skip, compared with Challenge 1's optimum without it ([[T:c2value]]).",
+    )
+    rep.table(["Board", "Expected return without the skip (Challenge 1)", "With the skip", "Value of the skip"],
+              [[b, f"{val.loc[b, 'two dice: V* without skip (Challenge 1)']:.2f}",
+                f"{val.loc[b, 'two dice: V* with skip']:.2f}", f"{val.loc[b, 'two dice: value of the skip']:.2f}"]
+               for b in BOARDS],
+              "Random dice: exact expected discounted return of a game from square 1 (value iteration).",
+              size=9, key="c2value")
+    rep.text(
+        f"Q-Learning and SARSA ({len(r.tab_seeds)} seeds each, learning rate decaying from 0.1 to 0.01) trained for "
+        f"{slash([eps[b] for b in BOARDS], num)} episodes. Every 2,000 episodes the greedy policy's exact expected "
+        "return was computed by policy evaluation, which is possible because the rules and the dice "
+        "probabilities are known; 2,000 sampled games per policy count moves and skips. Two rules frame the "
+        "learners: a random die with the skip spent at the first snake, and the Challenge 1 optimum with the "
+        "skip spent at the first snake (play well, use the skip as soon as possible).",
+    )
+    rep.table(["Board", "Policy", "Exact return", "Gap to optimum %", "Avg moves", "Skips used / game",
+               "Die choice optimal %", "Skip decision optimal %"],
+              df_rows(c2, ["board", "policy", "exact return", "gap to optimum %", "avg moves", "skips used/game",
+                           "die-choice optimal %", "skip-decision optimal %"]),
+              "One snake skip with random dice. Learners: mean ± std over 3 seeds at the end of training.",
+              size=7.5, key="c2")
+    rep.figure("challenge2_learning_curves.png", "Exact expected return of the greedy policy during training, "
+               "against the skip-aware optimum, the Challenge 1 optimum with the skip spent at the first snake, "
+               "and the optimum without a skip.", key="c2curves")
+    rep.figure("challenge2_skip_use.png", "How often the skip is spent when the agent lands on each snake with "
+               "the skip still available (sampled games).", key="c2use")
+    rep.text(*f.c2_text())
 
     rep.heading("5.3 Challenge 3: dynamic board", 2)
     c = r.c3
@@ -586,11 +721,52 @@ def challenges(rep: Report, f: Facts) -> None:
         f"environment steps on average ({steps.missed} runs never stayed optimal). A trained network plays a "
         "new board with no training at all.",
     )
+    rep.figure("challenge3_gap_distribution.png", "Extra moves compared with BFS on the unseen test boards, "
+               "all seeds pooled.", width=5.8)
+    rep.figure("challenge3_learning_curves.png", "Mean gap to BFS, boards solved and optimal-action share on "
+               "the test boards during training (solid) and on the training boards for version 2 (dashed); "
+               "the dotted line is the one-step-greedy rule.")
+    rep.figure("challenge3_unseen_boards.png", "Two unseen test boards: the DQN (v2) route next to the BFS "
+               "route.", width=5.8)
 
-    rep.heading("5.4 Challenge 4: multiple players (not done)", 2)
-    rep.text("This challenge was not implemented. In this game the players do not interact (no capturing), "
-             "so a fixed opponent would not change the optimal policy unless the reward depended on "
-             "finishing first; the web app's race mode only lets a person play against a trained agent.")
+    rep.heading("5.4 Challenge 4: racing an opponent", 2)
+    c4 = r.table("challenge4_race")
+    eps = r.nb.const["C4_EPISODES"]
+    rep.text(
+        "Two players race on the same board under the Challenge 1 dice rules. The agent moves first, then a "
+        "fixed opponent moves inside step(); whoever reaches square N first wins. There is no capturing, so the "
+        "players interact only through who arrives first. The state is (my square, opponent's square, my "
+        "rolled pair), 21N² states, the action is the die choice, and the reward is +1 for a win and -1 for a "
+        "loss with γ = 1, so the expected return is P(win) - P(loss). Three opponents were used: one that picks "
+        "one of its two dice at random, the one-step-greedy rule of Challenge 3 (the die that lands furthest "
+        "ahead), and the single-player optimum of Challenge 1, which plays perfectly for itself but ignores "
+        "the other player.",
+        "Against a fixed opponent the race is still an MDP, so value iteration gives the best response, the "
+        "policy with the highest win probability. The question is whether racing changes the best move, so two "
+        "race-agnostic policies that play as if alone are compared with it: the Challenge 1 optimum (best "
+        "discounted return, which also values ladder bonuses) and the fastest single-player policy (fewest "
+        "expected moves, from value iteration on the move count). Exact win probabilities come "
+        "from policy evaluation; 5,000 simulated races per policy check them. Q-Learning "
+        f"({len(r.tab_seeds)} seeds) trained for {num(eps['board30'])} episodes on board30 and "
+        f"{num(eps['board50'])} on board50 against each opponent. Board100 (210,000 states) and the planned "
+        "DQN run were left out.",
+    )
+    keep = ["single-player optimum (race-agnostic)", "fastest single-player policy (race-agnostic)",
+            "best response (value iteration)", "Q-Learning (3 seeds)"]
+    t4 = c4[c4["my policy"].isin(keep)]
+    rep.table(["Board", "Opponent", "My policy", "Exact win %", "Gap to best response (pp)",
+               "Simulated win % (5,000 races)", "Optimal choice %", "Episodes to within 1 pp"],
+              df_rows(t4.replace({"single-player optimum (race-agnostic)": "Challenge 1 optimum (race-agnostic)",
+                                  "single-player optimum": "Challenge 1 optimum"}),
+                      ["board", "opponent", "my policy", "exact win %", "gap to best response (pp)",
+                           "simulated win % (5,000 races)", "optimal-choice %", "episodes to within 1 pp"]),
+              "Racing a fixed opponent: win probability of the two race-agnostic policies, the best response and "
+              "Q-Learning (mean ± std over 3 seeds).", size=7.5, key="c4")
+    rep.figure("challenge4_win_probability.png", "Exact win probability of Q-Learning's greedy policy during "
+               "training against each opponent; dashed lines are the best responses.", key="c4curves")
+    rep.figure("challenge4_race_policies.png", "Exact win probability of each policy against each opponent.",
+               key="c4bars")
+    rep.text(*f.c4_text())
 
     rep.heading("5.5 Challenge 5: DQN against Q-Learning on larger boards", 2)
     sc = r.table("challenge5_scaling")
@@ -792,7 +968,8 @@ def closing(rep: Report, f: Facts, meta: dict) -> None:
         "Episode budgets were generous, so convergence points, not budgets, measure speed.",
         "All boards come from one generator. Layouts with ladder-snake cycles near the start could change the "
         "conclusions about reward design.",
-        "Challenges 2 and 4 were not implemented.",
+        "Challenges 2 and 4 use tabular agents only. The race was run on boards 30 and 50; the planned DQN "
+        "race on the 100-square board was not run.",
     ])
     rep.heading("9. Conclusion")
     rep.text(

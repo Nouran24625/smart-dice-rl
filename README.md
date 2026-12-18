@@ -27,7 +27,7 @@ Everything is in one notebook, [`SmartDice_RL.ipynb`](SmartDice_RL.ipynb). Each 
 5. **Q-Learning and SARSA** from scratch, graded against both BFS and value iteration
 6. **DQN, PPO and A2C** with stable-baselines3, evaluated with the same metrics
 7. **A comparison of all five agents** against environment steps
-8. **Advanced challenges:** reward design (including a reward-hacking loop), random dice, a 200-square board, and dynamic boards (generalisation to unseen layouts)
+8. **All six advanced challenges:** reward design (including a reward-hacking loop), random dice, a 200-square board, dynamic boards (generalisation to unseen layouts), a once-per-game snake skip, and racing an opponent
 9. **An interactive board explorer:** play any agent's game move by move and inspect every square's policy
 10. **A web app** ([`app/`](app/index.html)) to watch the agents, or race them, and a **Gradio app** inside the notebook (Section 14.4) that loads the saved agents live
 11. **Report:** answers to the ten project questions and the research question
@@ -42,6 +42,8 @@ All numbers come from the notebook and are reproducible (fixed seeds). The full 
 - **DQN reaches the optimum on every board and seed and ends with the best whole policy** (93–100% of squares optimal), but needs 3–30× more environment steps than Q-Learning. PPO is optimal on 8/9 seeds; A2C on 6/9, and it never reaches the optimum on the 100-square board.
 - **Success rate cannot measure learning here:** even a random agent finishes 100% of games within the move limit. Agents are compared on moves vs. the optimum, return, and the share of squares where they choose an optimal dice value.
 - **With random dice (two dice rolled, choose one), BFS no longer applies.** RL learns a near-optimal policy from play alone. This answers the project's research question.
+- **A once-per-game snake skip is worth 3.7 / 4.8 / 4.7 points of expected return** on boards 30 / 50 / 100 (random dice). The optimum spends it at every snake it reaches with the skip in hand, and sometimes picks the die that lands on a snake head on purpose. Q-Learning ends 0.9–2.6% below the optimum and does not learn to spend the skip at some snakes.
+- **Racing an opponent hardly changes the best move.** Against three fixed opponents, the best response (value iteration) is the fastest single-player policy: identical on board 30, 8–10 of 18,486 decisions differ on board 50. The Challenge 1 policy loses up to 7 points of win probability because it values ladder bonuses, not arriving first. Q-Learning, rewarded only for wins and losses, ends 1.3–6.1 points below the best response.
 
 ### Key figures
 
@@ -62,6 +64,12 @@ Random dice: Q-Learning, learning from play, comes close to the exact optimum an
 
 ![Steps to the optimal game against board size](results/figures/challenge5_scaling.png)
 Larger boards: environment steps until Q-Learning and DQN play the optimal game, and the share of optimal squares.
+
+![Where the snake skip is spent](results/figures/challenge2_skip_use.png)
+One snake skip per game: how often each agent spends the skip when it lands on each snake with the skip still available.
+
+![Win probability in a race](results/figures/challenge4_race_policies.png)
+Racing a fixed opponent: exact win probability of the Challenge 1 policy, the fastest single-player policy, the best response and Q-Learning.
 
 ### Unseen boards (Challenge 3, Section 13.4)
 
@@ -86,6 +94,9 @@ One agent is trained on 500 random 50-square boards and tested on boards it has 
 | DQN v2 (1M steps) | 99.7 ± 0.5 | 32.5 ± 5.5 | 1.88 ± 1.09 | 1.99 ± 0.08 | 0.3 ± 0.5 | 135.7 ± 182.7 | 24.7 ± 4.0 |
 | MaskablePPO v2 (1M steps) | 99.8 ± 0.2 | 70.8 ± 3.3 | 0.65 ± 0.45 | 1.07 ± 0.11 | 0.7 ± 0.5 | 0.3 ± 0.5 | 61.2 ± 0.6 |
 <!-- c3-findings:end -->
+
+![Extra moves on unseen boards](results/figures/challenge3_gap_distribution.png)
+Extra moves compared with BFS on the 200 unseen test boards, all seeds pooled.
 
 ## Report and slides
 

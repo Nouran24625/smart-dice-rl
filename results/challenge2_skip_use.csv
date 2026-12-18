@@ -1,0 +1,65 @@
+board,snake,length,policy,skip spent %
+board30,6->3,3,optimum,100.0
+board30,6->3,3,"Challenge 1 optimum, skip at the first snake",100.0
+board30,6->3,3,Q-Learning,1.2944983818770226
+board30,6->3,3,SARSA,38.9538357623464
+board30,17->8,9,optimum,100.0
+board30,17->8,9,"Challenge 1 optimum, skip at the first snake",100.0
+board30,17->8,9,Q-Learning,4.008252284114353
+board30,17->8,9,SARSA,100.0
+board30,27->19,8,optimum,100.0
+board30,27->19,8,"Challenge 1 optimum, skip at the first snake",100.0
+board30,27->19,8,Q-Learning,100.0
+board30,27->19,8,SARSA,100.0
+board50,13->5,8,optimum,100.0
+board50,13->5,8,"Challenge 1 optimum, skip at the first snake",100.0
+board50,13->5,8,Q-Learning,100.0
+board50,13->5,8,SARSA,100.0
+board50,14->7,7,optimum,100.0
+board50,14->7,7,"Challenge 1 optimum, skip at the first snake",100.0
+board50,14->7,7,Q-Learning,100.0
+board50,14->7,7,SARSA,100.0
+board50,24->8,16,optimum,100.0
+board50,24->8,16,"Challenge 1 optimum, skip at the first snake",100.0
+board50,24->8,16,Q-Learning,100.0
+board50,24->8,16,SARSA,100.0
+board50,32->26,6,optimum,100.0
+board50,32->26,6,"Challenge 1 optimum, skip at the first snake",100.0
+board50,32->26,6,Q-Learning,100.0
+board50,32->26,6,SARSA,100.0
+board50,37->31,6,optimum,0.0
+board50,37->31,6,"Challenge 1 optimum, skip at the first snake",100.0
+board50,37->31,6,Q-Learning,0.0
+board50,37->31,6,SARSA,0.0
+board100,24->10,14,optimum,100.0
+board100,24->10,14,"Challenge 1 optimum, skip at the first snake",100.0
+board100,24->10,14,Q-Learning,0.0
+board100,24->10,14,SARSA,100.0
+board100,29->8,21,optimum,100.0
+board100,29->8,21,"Challenge 1 optimum, skip at the first snake",100.0
+board100,29->8,21,Q-Learning,0.0
+board100,29->8,21,SARSA,100.0
+board100,40->17,23,optimum,100.0
+board100,40->17,23,"Challenge 1 optimum, skip at the first snake",100.0
+board100,40->17,23,Q-Learning,0.0
+board100,40->17,23,SARSA,10.257936507936508
+board100,59->46,13,optimum,100.0
+board100,59->46,13,"Challenge 1 optimum, skip at the first snake",100.0
+board100,59->46,13,Q-Learning,52.47172395692363
+board100,59->46,13,SARSA,86.47798742138366
+board100,65->37,28,optimum,100.0
+board100,65->37,28,"Challenge 1 optimum, skip at the first snake",100.0
+board100,65->37,28,Q-Learning,100.0
+board100,65->37,28,SARSA,100.0
+board100,84->52,32,optimum,100.0
+board100,84->52,32,"Challenge 1 optimum, skip at the first snake",100.0
+board100,84->52,32,Q-Learning,100.0
+board100,84->52,32,SARSA,100.0
+board100,87->69,18,optimum,100.0
+board100,87->69,18,"Challenge 1 optimum, skip at the first snake",100.0
+board100,87->69,18,Q-Learning,100.0
+board100,87->69,18,SARSA,100.0
+board100,97->85,12,optimum,100.0
+board100,97->85,12,"Challenge 1 optimum, skip at the first snake",100.0
+board100,97->85,12,Q-Learning,100.0
+board100,97->85,12,SARSA,100.0
