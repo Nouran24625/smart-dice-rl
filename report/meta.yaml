@@ -1,0 +1,31 @@
+# Title-page details for the report and the slides. Edit here, then rebuild:
+#   python report/build_report.py && python report/build_slides.py
+title: "Smart Dice Board Game: Learning to Win Using Reinforcement Learning"
+short_title: "Smart Dice RL"
+project: "Reinforcement Learning course project"
+course: "AID 428 New Trends in AI"
+student: "Nouran Ahmed Ahmed Ali Elshikh"
+student_id: "320230066"
+department: "AI & Data Science"
+university: "Egypt-Japan University of Science and Technology (E-JUST)"
+instructor: "Dr. Ahmed Baioumy"
+submission_date: "20 December 2026"
+repository: "https://github.com/Nouran24625/smart-dice-rl"
+
+# Slide theme. Change the colours and fonts here; nothing else needs editing.
+# template: path (relative to report/) of a .pptx whose slide master and background are used
+#           instead of the drawn background. Leave empty to draw the theme below.
+# pattern:  "lace" draws a faint lace texture on the background, "none" keeps it plain.
+theme:
+  name: "lace"
+  template: ""
+  pattern: "lace"
+  background: "B7C2A4"     # sage green
+  lace: "E9E6C9"           # colour of the lace texture
+  accent: "4A0A12"         # deep burgundy: title blobs and blocks
+  accent_text: "E7A0B4"    # soft pink text on burgundy
+  panel: "F4F0D8"          # cream panels for figures and body text
+  text: "3A1A1E"           # body text on cream
+  muted: "6B5A4E"          # captions and footers
+  title_font: "Chalkboard SE"
+  body_font: "Avenir Next"
